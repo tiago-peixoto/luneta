@@ -4,7 +4,7 @@ Luneta is a privacy-first macOS tool to annotate regions of the screen and turn 
 
 ## What it does
 
-Luneta lives in a small floating panel and a menu bar item (a spyglass icon).
+Luneta lives in a small floating panel and a menu bar item (a crosshair icon).
 Press Control-Option-A, or the Annotate screen button, to turn annotation mode on.
 In annotation mode, drag a box over any part of any screen.
 Each box becomes an annotation: Luneta captures that region as a PNG and focuses a comment field for it in the panel.
@@ -50,6 +50,7 @@ Captures leave out Luneta's own windows, so the panel and the selection overlay 
 Capturing a region needs the Screen Recording permission.
 The first time annotation mode starts, macOS asks for it.
 If it was denied, open System Settings, then Privacy & Security, then Screen & System Audio Recording, and turn on Luneta.
+After you grant it, quit and reopen Luneta.
 The build is signed ad hoc, so macOS ties the permission to that exact binary: after each rebuild, grant it again.
 The Control-Option-A shortcut needs no permission.
 If another app already uses it, the panel says so and the button still works.

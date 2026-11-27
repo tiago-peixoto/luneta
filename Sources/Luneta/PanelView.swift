@@ -111,6 +111,11 @@ private struct AnnotationRow: View {
         }
         .task(id: annotation.imageURL) { thumbnail = NSImage(contentsOf: annotation.imageURL) }
         // A new capture's field does not exist until its row appears, so focus it here.
-        .onAppear { if model.focusRequest == annotation.id { focusedComment.wrappedValue = annotation.id } }
+        .onAppear {
+            guard model.focusRequest == annotation.id else { return }
+            focusedComment.wrappedValue = annotation.id
+            // Cleared so the row does not grab focus again when it scrolls back into view.
+            model.focusRequest = nil
+        }
     }
 }
