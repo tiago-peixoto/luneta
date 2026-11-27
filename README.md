@@ -1,2 +1,77 @@
 # luneta
-Luneta: a privacy-first macOS tool to annotate regions of the screen and turn them into prompts for agents
+
+Luneta is a privacy-first macOS tool to annotate regions of the screen and turn them into prompts for agents.
+
+## What it does
+
+Luneta lives in a small floating panel and a menu bar item (a spyglass icon).
+Press Control-Option-A, or the Annotate screen button, to turn annotation mode on.
+In annotation mode, drag a box over any part of any screen.
+Each box becomes an annotation: Luneta captures that region as a PNG and focuses a comment field for it in the panel.
+Add as many annotations as you need.
+The panel lists them in order, and each one can be edited, copied or removed.
+Press Escape or Control-Option-A again to leave annotation mode.
+
+Write the overall ask in the note field at the top of the panel.
+
+Copy prompt puts one text prompt on the clipboard, in the style of lavish-axi feedback:
+
+```
+Fix the signup form layout on narrow windows.
+
+Annotations (each refers to a screenshot saved as a PNG file):
+
+1. The button is cut off here
+   Image: `/path/to/session/capture-1.png`
+
+2. (no comment)
+   Image: `/path/to/session/capture-2.png`
+```
+
+The image paths work for agents that can read files on this Mac, such as a coding agent in a terminal.
+A remote assistant cannot open a local path, so for web chats use Copy images and paste the pictures into the input.
+Copy images puts every image on the clipboard, both as PNG data and as its file.
+Many inputs accept only the first image of several, so each annotation also has its own copy button.
+
+Clear deletes the note, the annotations and the session folder with all its images.
+Clear only after the agent has read the images, because the prompt points at those files.
+
+## Privacy
+
+All data stays on this Mac.
+Luneta makes no network calls, sends no analytics and has no auto-update.
+The app runs in the macOS App Sandbox without the network entitlement, so macOS itself refuses any outgoing connection.
+Images are written only to a session folder inside the app's temporary directory, `~/Library/Containers/dev.luneta.Luneta/Data/tmp/Luneta/`.
+Clear and quitting the app delete that folder, and launching the app deletes anything a crash left behind.
+Captures leave out Luneta's own windows, so the panel and the selection overlay never appear in an image.
+
+## Permissions
+
+Capturing a region needs the Screen Recording permission.
+The first time annotation mode starts, macOS asks for it.
+If it was denied, open System Settings, then Privacy & Security, then Screen & System Audio Recording, and turn on Luneta.
+The build is signed ad hoc, so macOS ties the permission to that exact binary: after each rebuild, grant it again.
+The Control-Option-A shortcut needs no permission.
+If another app already uses it, the panel says so and the button still works.
+
+## Build and run
+
+Requirements: macOS 15 or later and Xcode with Swift 6.
+
+```sh
+scripts/build-app.sh   # builds and signs build/Luneta.app
+open build/Luneta.app
+swift test             # unit tests for the prompt builder and session model
+```
+
+## Layout
+
+- `Sources/LunetaCore`: the session model (note, annotations, session folder) and the prompt builder, with no UI code.
+- `Sources/Luneta`: the app: panel, menu bar item, global shortcut, selection overlay and screen capture.
+- `Resources`: the app's `Info.plist` and sandbox entitlements.
+
+## Not yet built
+
+Voice notes with local transcription are planned and will stay optional.
+A transcript will be more text for the note, so it fits the prompt builder without changing its format.
+Page and HTML excerpts, file references, pasting directly into other apps, history and settings are also not built yet.
