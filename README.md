@@ -4,7 +4,7 @@ Luneta is a privacy-first macOS tool to annotate regions of the screen and turn 
 
 ## What it does
 
-Luneta lives in a small floating panel, the Dock and a menu bar item (the Spyglass, with a dot while annotating).
+Luneta lives in a small floating panel, the Dock and a menu bar item: Jupiter and its four moons, as Galileo drew them in 1610, with a dot while annotating.
 Closing the panel keeps Luneta running, and clicking its Dock icon opens the panel again.
 Press Control-Option-A, or the Annotate screen button, to turn annotation mode on.
 In annotation mode, drag a box over any part of any screen.

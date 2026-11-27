@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<defs><clipPath id="disk"><circle cx="512" cy="512" r="124"/></clipPath></defs>
+<g clip-path="url(#disk)" fill="none" stroke="#9C8350" stroke-width="16" stroke-linecap="round">
+<path d="M380 470 C430 448 470 492 512 470 S594 448 644 470"/>
+<path d="M380 556 C430 534 470 578 512 556 S594 534 644 556"/>
+</g>
+</svg>
