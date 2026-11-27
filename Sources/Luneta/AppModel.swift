@@ -8,8 +8,7 @@ final class AppModel {
     static let sessionsRoot = FileManager.default.temporaryDirectory.appendingPathComponent("Luneta", isDirectory: true)
 
     enum CopyFeedback: Equatable {
-        /// The prompt text, followed by this many images as separate clipboard items.
-        case prompt(images: Int)
+        case prompt
         case images(Int)
     }
 
@@ -127,18 +126,14 @@ final class AppModel {
 
     func copyPrompt(to pasteboard: NSPasteboard = .general) {
         guard canCopyPrompt else { return }
-        do {
-            try Clipboard.write(text: session.prompt, images: session.annotations.map(\.imageURL), to: pasteboard)
-            showFeedback(.prompt(images: session.annotations.count))
-        } catch {
-            status = error.localizedDescription
-        }
+        Clipboard.write(text: session.prompt, to: pasteboard)
+        showFeedback(.prompt)
     }
 
     func copyImages(_ annotations: [Annotation], to pasteboard: NSPasteboard = .general) {
         guard !annotations.isEmpty else { return }
         do {
-            try Clipboard.write(text: nil, images: annotations.map(\.imageURL), to: pasteboard)
+            try Clipboard.write(images: annotations.map(\.imageURL), to: pasteboard)
             showFeedback(.images(annotations.count))
         } catch {
             status = error.localizedDescription
@@ -189,20 +184,20 @@ enum Clipboard {
         var errorDescription: String? { "Could not read \(file)." }
     }
 
-    /// The text as the first item, then one item per image, each as PNG data and as its file,
-    /// so it pastes into inputs that accept either.
-    static func write(text: String?, images urls: [URL], to pasteboard: NSPasteboard) throws {
-        var items = try urls.map { url in
+    /// Text alone: with images beside it, rich text views paste only the images and drop the text.
+    static func write(text: String, to pasteboard: NSPasteboard) {
+        pasteboard.clearContents()
+        pasteboard.setString(text, forType: .string)
+    }
+
+    /// One item per image, each as PNG data and as its file, so it pastes into inputs that accept either.
+    static func write(images urls: [URL], to pasteboard: NSPasteboard) throws {
+        let items = try urls.map { url in
             guard let png = try? Data(contentsOf: url) else { throw ReadFailure(file: url.lastPathComponent) }
             let item = NSPasteboardItem()
             item.setData(png, forType: .png)
             item.setString(url.absoluteString, forType: .fileURL)
             return item
-        }
-        if let text {
-            let item = NSPasteboardItem()
-            item.setString(text, forType: .string)
-            items.insert(item, at: 0)
         }
         pasteboard.clearContents()
         pasteboard.writeObjects(items)

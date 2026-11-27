@@ -22,42 +22,46 @@ struct ClipboardTests {
         return url
     }
 
-    @Test func textAloneIsOneTextItem() throws {
+    @Test func promptIsOneTextItem() {
         defer { cleanUp() }
-        try Clipboard.write(text: "Fix it", images: [], to: pasteboard)
+        Clipboard.write(text: "Fix it", to: pasteboard)
         // NSStringPboardType in `types` is AppKit's legacy alias for the same text, not a second item.
         #expect(pasteboard.pasteboardItems?.map(\.types) == [[.string]])
         #expect(pasteboard.string(forType: .string) == "Fix it")
     }
 
-    @Test func promptIsTheTextFollowedByOneItemPerImage() throws {
+    /// The owner's report: with images on the clipboard too, a rich text field pasted only the image.
+    @Test func promptPastesAsTextInPlainAndRichTextViews() {
+        defer { cleanUp() }
+        Clipboard.write(text: "Fix it", to: pasteboard)
+        for rich in [false, true] {
+            let view = NSTextView()
+            view.isRichText = rich
+            view.importsGraphics = rich
+            #expect(view.readSelection(from: pasteboard))
+            #expect(view.string == "Fix it")
+            #expect(view.textStorage?.containsAttachments == false)
+        }
+    }
+
+    @Test func imagesReplaceTheTextWithOneItemPerImage() throws {
         defer { cleanUp() }
         let first = try png("capture-1.png", [1])
         let second = try png("capture-2.png", [2])
-        try Clipboard.write(text: "Fix it", images: [first, second], to: pasteboard)
+        Clipboard.write(text: "Fix it", to: pasteboard)
+        try Clipboard.write(images: [first, second], to: pasteboard)
         let items = try #require(pasteboard.pasteboardItems)
-        #expect(items.map(\.types) == [[.string], [.png, .fileURL], [.png, .fileURL]])
-        #expect(items[0].string(forType: .string) == "Fix it")
-        #expect(items.dropFirst().map { $0.data(forType: .png) } == [Data([1]), Data([2])])
-        #expect(items.dropFirst().map { $0.string(forType: .fileURL) } == [first.absoluteString, second.absoluteString])
-    }
-
-    @Test func imagesAloneReplaceCopiedText() throws {
-        defer { cleanUp() }
-        let first = try png("capture-1.png", [1])
-        try Clipboard.write(text: "Fix it", images: [], to: pasteboard)
-        try Clipboard.write(text: nil, images: [first], to: pasteboard)
-        #expect(pasteboard.pasteboardItems?.map(\.types) == [[.png, .fileURL]])
+        #expect(items.map(\.types) == [[.png, .fileURL], [.png, .fileURL]])
+        #expect(items.map { $0.data(forType: .png) } == [Data([1]), Data([2])])
+        #expect(items.map { $0.string(forType: .fileURL) } == [first.absoluteString, second.absoluteString])
         #expect(pasteboard.string(forType: .string) == nil)
     }
 
     @Test func unreadableImageLeavesTheClipboardAlone() throws {
         defer { cleanUp() }
         let missing = folder.appendingPathComponent("capture-9.png")
-        try Clipboard.write(text: "Fix it", images: [], to: pasteboard)
-        #expect(throws: Clipboard.ReadFailure.self) {
-            try Clipboard.write(text: "New prompt", images: [missing], to: pasteboard)
-        }
+        Clipboard.write(text: "Fix it", to: pasteboard)
+        #expect(throws: Clipboard.ReadFailure.self) { try Clipboard.write(images: [missing], to: pasteboard) }
         #expect(pasteboard.string(forType: .string) == "Fix it")
     }
 }

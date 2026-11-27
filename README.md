@@ -16,8 +16,7 @@ Click a comment to edit it, and use a row's … menu to copy its image or delete
 
 Write the overall ask in the Overall note field at the top of the panel.
 
-Copy prompt puts the prompt on the clipboard: first the text, in the style of lavish-axi feedback, then each image as its own clipboard item.
-The text looks like this:
+Copy prompt puts the prompt on the clipboard as text only, in the style of lavish-axi feedback:
 
 ```
 Fix the signup form layout on narrow windows.
@@ -31,17 +30,17 @@ Annotations (each refers to a screenshot saved as a PNG file):
    Image: `/path/to/session/capture-2.png`
 ```
 
-Its button confirms what it copied: "Text + 3 images", or "Copied · text only" when there are no annotations.
-Each image item holds the PNG data and the image's file.
-The receiving app decides which items and which forms it takes.
+Its button confirms with "Copied · text only".
+It carries no images, because with images beside it a rich text field pastes only the images and drops the prompt.
 The image paths are for agents that can read files on this Mac, such as a coding agent in a terminal.
 The images live in Luneta's container folder, which macOS protects.
 When another app, for example Terminal, iTerm or VS Code, or an agent running in it, first reads one of these images, macOS asks whether that app may access data from other apps.
 You allow each reading app once, and after that macOS does not ask that app again.
 An unattended or headless agent cannot answer the prompt, so it cannot read the images until you have allowed its host app.
 Saving images to a folder you choose is not built yet.
-Copy images replaces the clipboard with the images alone, for inputs that take only text from a mixed clipboard.
+Copy images replaces the clipboard, including a copied prompt, with one item per image, each as PNG data and as its file.
 Its button confirms with the number of images copied.
+The receiving app decides which images and which form it takes.
 To copy a single image, use Copy image in its row's … menu.
 
 Clear session, in the panel's … menu and the menu bar menu, deletes the note, the annotations and the session folder with all its images.

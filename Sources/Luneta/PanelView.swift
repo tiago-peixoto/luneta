@@ -85,7 +85,7 @@ struct PanelView: View {
             .buttonStyle(PanelButtonStyle(kind: .primary, shortcut: promptLabel == "Copy prompt" ? "⇧⌘C" : nil))
             .keyboardShortcut("c", modifiers: [.command, .shift])
             .disabled(!model.canCopyPrompt)
-            .help("Copies the note and comments as text, with the file path of each image, followed by every image as its own clipboard item.")
+            .help("Copies the note and comments as text, with the file path of each image. The images themselves are not copied.")
 
             Button { model.copyImages(model.session.annotations) } label: {
                 Text(imagesLabel)
@@ -102,7 +102,7 @@ struct PanelView: View {
     }
 
     private var promptLabel: String {
-        guard let feedback = model.copyFeedback, case .prompt = feedback else { return "Copy prompt" }
+        guard let feedback = model.copyFeedback, feedback == .prompt else { return "Copy prompt" }
         return Self.copiedLabel(feedback)
     }
 
@@ -113,9 +113,7 @@ struct PanelView: View {
 
     static func copiedLabel(_ feedback: AppModel.CopyFeedback) -> String {
         switch feedback {
-        case .prompt(images: 0): "✓ Copied · text only"
-        case .prompt(images: 1): "✓ Text + 1 image"
-        case .prompt(let images): "✓ Text + \(images) images"
+        case .prompt: "✓ Copied · text only"
         case .images(1): "✓ Copied · 1 image"
         case .images(let count): "✓ Copied · \(count) images"
         }
