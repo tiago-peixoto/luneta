@@ -29,7 +29,12 @@ Annotations (each refers to a screenshot saved as a PNG file):
    Image: `/path/to/session/capture-2.png`
 ```
 
-The image paths work for agents that can read files on this Mac, such as a coding agent in a terminal.
+The image paths are for agents that can read files on this Mac, such as a coding agent in a terminal.
+The images live in Luneta's container folder, which macOS protects.
+When another app, for example Terminal, iTerm or VS Code, or an agent running in it, first reads one of these images, macOS asks whether that app may access data from other apps.
+You allow each reading app once, and after that macOS does not ask that app again.
+An unattended or headless agent cannot answer the prompt, so it cannot read the images until you have allowed its host app.
+Saving images to a folder you choose is not built yet.
 A remote assistant cannot open a local path, so for web chats use Copy images and paste the pictures into the input.
 Copy images puts every image on the clipboard, both as PNG data and as its file.
 Many inputs accept only the first image of several, so each annotation also has its own copy button.
