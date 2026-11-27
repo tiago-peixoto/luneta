@@ -57,6 +57,21 @@ final class SessionTests {
         try session.clear()
     }
 
+    @Test func contentSummaryNamesWhatClearingDeletes() throws {
+        let session = Session(root: root)
+        #expect(session.contentSummary == nil)
+        session.note = " \n"
+        #expect(session.contentSummary == nil)
+        session.note = "Ask"
+        #expect(session.contentSummary == "the note")
+        try session.addAnnotation(png: png)
+        #expect(session.contentSummary == "the note and 1 annotation with its image")
+        try session.addAnnotation(png: png)
+        session.note = ""
+        #expect(session.contentSummary == "2 annotations with their images")
+        try session.clear()
+    }
+
     @Test func clearWithoutCapturesCreatesNothing() throws {
         let session = Session(root: root)
         try session.clear()

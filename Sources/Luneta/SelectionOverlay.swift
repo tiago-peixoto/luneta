@@ -1,8 +1,8 @@
 import AppKit
 
 /// Covers every screen while annotation mode is on. Dragging a marquee reports the region
-/// through `onSelect`, then a comment field opens beside it; Enter reports the comment
-/// through `onCommit`. Escape is handled by the owner, which hides the overlay.
+/// through `onSelect`, then a comment composer opens beside it; Enter or Save reports the
+/// comment through `onCommit`, and Cancel reports `onCancel`. The owner handles Escape.
 @MainActor
 final class SelectionOverlay {
     static let level = NSWindow.Level.statusBar
@@ -10,13 +10,16 @@ final class SelectionOverlay {
     private var windows: [NSWindow] = []
     private let onSelect: (CGRect, NSScreen) -> Void
     private let onCommit: (String) -> Void
+    private let onCancel: () -> Void
 
-    init(onSelect: @escaping (CGRect, NSScreen) -> Void, onCommit: @escaping (String) -> Void) {
+    init(onSelect: @escaping (CGRect, NSScreen) -> Void, onCommit: @escaping (String) -> Void, onCancel: @escaping () -> Void) {
         self.onSelect = onSelect
         self.onCommit = onCommit
+        self.onCancel = onCancel
     }
 
-    func show() {
+    /// `number` is the number the new annotation will get, shown on the selection's badge.
+    func show(number: Int) {
         windows = NSScreen.screens.map { screen in
             let window = OverlayWindow(contentRect: screen.frame, styleMask: .borderless, backing: .buffered, defer: false)
             window.isReleasedWhenClosed = false
@@ -25,7 +28,12 @@ final class SelectionOverlay {
             window.isOpaque = false
             window.hasShadow = false
             window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
-            let view = MarqueeView(onCommit: { [weak self] in self?.onCommit($0) })
+            let view = MarqueeView(
+                number: number,
+                visibleBounds: screen.visibleFrame.offsetBy(dx: -screen.frame.minX, dy: -screen.frame.minY),
+                onCommit: { [weak self] in self?.onCommit($0) },
+                onCancel: { [weak self] in self?.onCancel() }
+            )
             view.onSelect = { [weak self, weak window, weak view] localRect in
                 guard let self, let window, let view else { return }
                 // Only one selection at a time, even across screens.
@@ -50,16 +58,26 @@ private final class OverlayWindow: NSWindow {
     override var canBecomeKey: Bool { true }
 }
 
-final class MarqueeView: NSView, NSTextFieldDelegate {
+final class MarqueeView: NSView {
+    static let composerGap: CGFloat = 16
+    static let badgeSize = CGSize(width: 24, height: 20)
+
     var onSelect: (CGRect) -> Void = { _ in }
+    private let number: Int
+    /// The part of the screen outside the menu bar and the Dock, in this view's coordinates.
+    private let visibleBounds: CGRect
     private let onCommit: (String) -> Void
+    private let onCancel: () -> Void
     private var start: CGPoint?
     private var current: CGPoint?
     private(set) var selection: CGRect?
-    private(set) var commentField: NSTextField?
+    private(set) var composer: CommentComposer?
 
-    init(onCommit: @escaping (String) -> Void) {
+    init(number: Int, visibleBounds: CGRect, onCommit: @escaping (String) -> Void, onCancel: @escaping () -> Void) {
+        self.number = number
+        self.visibleBounds = visibleBounds
         self.onCommit = onCommit
+        self.onCancel = onCancel
         super.init(frame: .zero)
     }
 
@@ -73,8 +91,8 @@ final class MarqueeView: NSView, NSTextFieldDelegate {
     }
 
     func reset() {
-        commentField?.removeFromSuperview()
-        commentField = nil
+        composer?.removeFromSuperview()
+        composer = nil
         selection = nil
         needsDisplay = true
     }
@@ -109,65 +127,91 @@ final class MarqueeView: NSView, NSTextFieldDelegate {
         needsDisplay = true
         // Ignore plain clicks, which would capture a sliver nobody meant to select.
         guard let rect, rect.width >= 4, rect.height >= 4 else { return }
-        showCommentField(for: rect)
+        showComposer(for: rect)
         onSelect(rect)
     }
 
-    func showCommentField(for rect: CGRect) {
+    func showComposer(for rect: CGRect) {
         selection = rect
-        let field = NSTextField()
-        field.placeholderString = "Comment, then Enter to save, Esc to cancel"
-        field.font = .systemFont(ofSize: 13)
-        field.bezelStyle = .roundedBezel
-        field.delegate = self
-        field.frame = Self.commentFrame(beside: rect, in: bounds, height: field.intrinsicContentSize.height)
-        addSubview(field)
-        commentField = field
-        window?.makeFirstResponder(field)
+        let composer = CommentComposer(
+            number: number,
+            onSave: { [weak self] comment in self?.onCommit(comment) },
+            onCancel: { [weak self] in self?.onCancel() }
+        )
+        composer.onHeightChange = { [weak self] in self?.placeComposer() }
+        addSubview(composer)
+        self.composer = composer
+        placeComposer()
+        window?.makeFirstResponder(composer.field)
         needsDisplay = true
     }
 
-    /// Below the selection, or above it when there is no room below, kept inside the screen.
-    static func commentFrame(beside rect: CGRect, in bounds: CGRect, height: CGFloat) -> CGRect {
-        let gap: CGFloat = 8
-        let width = min(max(rect.width, 280), bounds.width - 2 * gap)
-        var y = rect.minY - gap - height
-        if y < bounds.minY + gap { y = rect.maxY + gap }
-        if y + height > bounds.maxY - gap { y = rect.minY + gap }
-        let x = min(max(rect.minX, bounds.minX + gap), bounds.maxX - gap - width)
-        return CGRect(x: x, y: y, width: width, height: height)
+    private func placeComposer() {
+        guard let composer, let selection else { return }
+        let size = CGSize(width: CommentComposer.minimumWidth, height: composer.height(forWidth: max(selection.width, CommentComposer.minimumWidth)))
+        composer.frame = Self.composerFrame(beside: selection, in: visibleBounds.intersection(bounds), size: size)
     }
 
-    func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
-        guard selector == #selector(insertNewline(_:)), let commentField else { return false }
-        onCommit(commentField.stringValue)
-        return true
+    /// Below the selection, or above it (clear of the number badge) when there is no room below,
+    /// or at the bottom of the screen when the selection leaves no room either side.
+    /// As wide as the selection, at least `size.width`, and always inside `bounds`.
+    static func composerFrame(beside rect: CGRect, in bounds: CGRect, size: CGSize) -> CGRect {
+        let gap = composerGap
+        let width = min(max(rect.width, size.width), bounds.width - 2 * gap)
+        var y = rect.minY - gap - size.height
+        if y < bounds.minY + gap { y = rect.maxY + badgeSize.height + gap }
+        if y + size.height > bounds.maxY - gap { y = bounds.minY + gap }
+        let x = min(max(rect.minX, bounds.minX + gap), bounds.maxX - gap - width)
+        return CGRect(x: x, y: y, width: width, height: size.height)
+    }
+
+    /// Above the selection's top-left corner, or just inside it when the screen ends there.
+    static func badgeFrame(for rect: CGRect, in bounds: CGRect) -> CGRect {
+        let y = rect.maxY + badgeSize.height <= bounds.maxY ? rect.maxY : rect.maxY - badgeSize.height
+        return CGRect(origin: CGPoint(x: rect.minX, y: y), size: badgeSize)
     }
 
     override func draw(_ dirtyRect: NSRect) {
-        NSColor.black.withAlphaComponent(0.25).setFill()
+        Palette.rgb(0x08100D).withAlphaComponent(0.27).setFill()
         bounds.fill()
 
-        if selection == nil {
-            let hint = "Drag to capture a region  ·  Esc to cancel" as NSString
-            let attributes: [NSAttributedString.Key: Any] = [
-                .font: NSFont.systemFont(ofSize: 13, weight: .medium),
-                .foregroundColor: NSColor.white,
-            ]
-            let size = hint.size(withAttributes: attributes)
-            let pill = CGRect(x: bounds.midX - size.width / 2 - 12, y: bounds.maxY - size.height - 60,
-                              width: size.width + 24, height: size.height + 10)
-            NSColor.black.withAlphaComponent(0.6).setFill()
-            NSBezierPath(roundedRect: pill, xRadius: pill.height / 2, yRadius: pill.height / 2).fill()
-            hint.draw(at: CGPoint(x: pill.minX + 12, y: pill.minY + 5), withAttributes: attributes)
-        }
+        if selection == nil && start == nil { drawHint() }
 
         guard let rect = dragRect else { return }
         NSColor.clear.setFill()
         rect.fill(using: .copy)
-        NSColor.controlAccentColor.setStroke()
-        let border = NSBezierPath(rect: rect.insetBy(dx: -1, dy: -1))
-        border.lineWidth = 2
-        border.stroke()
+        let outline = NSBezierPath(rect: rect)
+        outline.lineWidth = 3
+        NSColor.white.setStroke()
+        outline.stroke()
+        outline.lineWidth = 1
+        Palette.brass.setStroke()
+        outline.stroke()
+
+        let badge = Self.badgeFrame(for: rect, in: bounds)
+        Palette.brass.setFill()
+        NSBezierPath(roundedRect: badge, xRadius: 4, yRadius: 4).fill()
+        let label = NSAttributedString(string: "\(number)", attributes: [
+            .font: NSFont.systemFont(ofSize: 11, weight: .semibold),
+            .foregroundColor: Palette.canvas,
+        ])
+        let size = label.size()
+        label.draw(at: CGPoint(x: badge.midX - size.width / 2, y: badge.midY - size.height / 2))
+    }
+
+    private func drawHint() {
+        let hint = NSAttributedString(string: "Select a detail. Add a clear instruction.", attributes: [
+            .font: NSFont.systemFont(ofSize: 12),
+            .foregroundColor: Palette.ink,
+        ])
+        let size = hint.size()
+        let area = visibleBounds.intersection(bounds)
+        let pill = CGRect(x: area.midX - size.width / 2 - 36, y: area.maxY - 16 - 32, width: size.width + 72, height: 32)
+        let path = NSBezierPath(roundedRect: pill.insetBy(dx: 0.5, dy: 0.5), xRadius: 15.5, yRadius: 15.5)
+        Palette.canvas.setFill()
+        path.fill()
+        Palette.border.setStroke()
+        path.stroke()
+        hint.draw(at: CGPoint(x: pill.midX - size.width / 2, y: pill.midY - size.height / 2))
     }
 }

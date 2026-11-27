@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenuItemValidation {
     private let model = AppModel()
     private var panel: NSPanel!
     private var statusItem: NSStatusItem!
@@ -14,13 +14,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         try? FileManager.default.removeItem(at: AppModel.sessionsRoot)
 
         panel = makePanel()
-        statusItem = makeStatusItem()
         hotKey = HotKey { [weak self] in self?.toggleAnnotating() }
         if hotKey == nil {
-            model.status = "\(HotKey.display) could not be registered. Use the Annotate screen button."
+            model.hotKeyAvailable = false
+            model.status = "\(HotKey.display) could not be registered. Use Annotate screen."
         }
+        statusItem = makeStatusItem()
         model.onAnnotatingChange = { [weak self] annotating in self?.annotatingChanged(annotating) }
         showPanel()
+    }
+
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        model.confirmQuit() ? .terminateNow : .terminateCancel
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -34,16 +39,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func makePanel() -> NSPanel {
         let panel = NSPanel(
-            contentRect: CGRect(x: 0, y: 0, width: 340, height: 480),
-            styleMask: [.titled, .closable, .resizable, .utilityWindow],
+            contentRect: .zero,
+            styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView, .utilityWindow],
             backing: .buffered, defer: false
         )
         panel.title = "Luneta"
+        panel.titleVisibility = .hidden
+        panel.titlebarAppearsTransparent = true
+        panel.standardWindowButton(.zoomButton)?.isHidden = true
+        panel.backgroundColor = Palette.canvas
         panel.isFloatingPanel = true
         panel.hidesOnDeactivate = false
         panel.isReleasedWhenClosed = false
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
-        panel.contentView = NSHostingView(rootView: PanelView(model: model))
+        let content = NSHostingView(rootView: PanelView(model: model))
+        // Its minimum would be applied to the area below the title bar, making the window 24 points taller.
+        content.sizingOptions = []
+        panel.contentView = content
+        let overflow = NSTitlebarAccessoryViewController()
+        overflow.layoutAttribute = .trailing
+        // The title bar sizes an accessory from its view's frame, which a hosting view leaves empty.
+        overflow.view = NSHostingView(rootView: OverflowMenu(model: model).frame(width: 40, height: 28))
+        overflow.view.frame.size = CGSize(width: 40, height: 28)
+        panel.addTitlebarAccessoryViewController(overflow)
+        // The design's 360 by 456 points is the whole window, title bar included.
+        panel.minSize = CGSize(width: 360, height: 456)
+        panel.setFrame(CGRect(x: 0, y: 0, width: 360, height: 456), display: false)
         if let screen = NSScreen.main?.visibleFrame {
             panel.setFrameTopLeftPoint(CGPoint(x: screen.maxX - panel.frame.width - 20, y: screen.maxY - 20))
         }
@@ -52,18 +73,68 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func makeStatusItem() -> NSStatusItem {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        item.button?.image = NSImage(systemSymbolName: "scope", accessibilityDescription: "Luneta")
+        item.button?.image = Self.statusImage(annotating: false)
         let menu = NSMenu()
-        menu.addItem(withTitle: "Show Panel", action: #selector(showPanel), keyEquivalent: "")
-        menu.addItem(withTitle: "Annotate Screen (\(HotKey.display))", action: #selector(toggleAnnotating), keyEquivalent: "")
-        menu.addItem(withTitle: "Copy Prompt", action: #selector(copyPrompt), keyEquivalent: "")
-        menu.addItem(withTitle: "Copy Images", action: #selector(copyImages), keyEquivalent: "")
-        menu.addItem(withTitle: "Clear Session", action: #selector(clearSession), keyEquivalent: "")
+        menu.delegate = self
+        menu.addItem(NSMenuItem(title: "Luneta", action: nil, keyEquivalent: ""))
+        menu.addItem(.separator())
+        menu.addItem(withTitle: "Show panel", action: #selector(showPanel), keyEquivalent: "")
+        let annotate = menu.addItem(withTitle: "Annotate screen", action: #selector(toggleAnnotating), keyEquivalent: "")
+        if model.hotKeyAvailable {
+            annotate.keyEquivalent = "a"
+            annotate.keyEquivalentModifierMask = [.control, .option]
+        }
+        menu.addItem(withTitle: "Copy prompt", action: #selector(copyPrompt), keyEquivalent: "c")
+            .keyEquivalentModifierMask = [.command, .shift]
+        menu.addItem(withTitle: "Copy images", action: #selector(copyImages), keyEquivalent: "")
+        menu.addItem(.separator())
+        menu.addItem(withTitle: "Clear session…", action: #selector(clearSession), keyEquivalent: "")
         menu.addItem(.separator())
         menu.addItem(withTitle: "Quit Luneta", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
-        menu.items.forEach { if $0.action != #selector(NSApplication.terminate(_:)) { $0.target = self } }
+        menu.items.forEach { if $0.action != #selector(NSApplication.terminate(_:)) && $0.action != nil { $0.target = self } }
         item.menu = menu
         return item
+    }
+
+    /// The menu bar mark: monochrome, with a dot in the top-right corner while annotation mode is on.
+    static func statusImage(annotating: Bool) -> NSImage {
+        let image = NSImage(size: CGSize(width: 18, height: 18), flipped: true) { rect in
+            guard let context = NSGraphicsContext.current?.cgContext else { return false }
+            context.addPath(ViewfinderGlyph().path(in: rect).cgPath)
+            context.setLineWidth(ViewfinderGlyph.strokeStyle(size: rect.width).lineWidth)
+            context.setLineCap(.round)
+            context.strokePath()
+            if annotating {
+                let dot = CGRect(x: 13, y: 0, width: 5, height: 5)
+                context.setBlendMode(.clear)
+                context.fillEllipse(in: dot.insetBy(dx: -1.25, dy: -1.25))
+                context.setBlendMode(.normal)
+                context.fillEllipse(in: dot)
+            }
+            return true
+        }
+        image.isTemplate = true
+        image.accessibilityDescription = annotating ? "Luneta, annotating" : "Luneta"
+        return image
+    }
+
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        guard let header = menu.items.first else { return }
+        header.attributedTitle = NSAttributedString(string: "Luneta", attributes: [
+            .font: NSFont.menuFont(ofSize: 0).withWeight(.semibold), .foregroundColor: NSColor.labelColor,
+        ])
+        let count = model.session.annotations.count
+        header.subtitle = "\(count == 0 ? "No" : "\(count)") annotation\(count == 1 ? "" : "s") · Current session"
+        menu.item(withTitle: "Annotate screen")?.state = model.isAnnotating ? .on : .off
+    }
+
+    func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        switch menuItem.action {
+        case #selector(copyPrompt): model.canCopyPrompt
+        case #selector(copyImages): !model.session.annotations.isEmpty
+        case #selector(clearSession): model.session.contentSummary != nil
+        default: true
+        }
     }
 
     @objc private func showPanel() {
@@ -74,9 +145,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc private func toggleAnnotating() { model.toggleAnnotating() }
     @objc private func copyPrompt() { model.copyPrompt() }
     @objc private func copyImages() { model.copyImages(model.session.annotations) }
-    @objc private func clearSession() { model.clear() }
+    @objc private func clearSession() { model.requestClear() }
 
     private func annotatingChanged(_ annotating: Bool) {
+        statusItem.button?.image = Self.statusImage(annotating: annotating)
         if annotating {
             // Key input must reach Luneta for the comment field and Escape.
             NSApp.activate()
@@ -90,5 +162,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             escapeMonitor = nil
             showPanel()
         }
+    }
+}
+
+/// The title bar's overflow menu, home of the actions that end the session.
+private struct OverflowMenu: View {
+    let model: AppModel
+
+    var body: some View {
+        Menu {
+            Button("Clear session…", action: model.requestClear)
+                .disabled(model.session.contentSummary == nil)
+            Divider()
+            Button("Quit Luneta") { NSApp.terminate(nil) }
+        } label: {
+            OverflowDots()
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .accessibilityLabel("More actions")
+    }
+}
+
+private extension NSFont {
+    func withWeight(_ weight: NSFont.Weight) -> NSFont {
+        NSFont.systemFont(ofSize: pointSize, weight: weight)
     }
 }

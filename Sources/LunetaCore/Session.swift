@@ -58,6 +58,22 @@ public final class Session {
         PromptBuilder.build(note: note, annotations: annotations)
     }
 
+    /// What clearing this session would delete, for confirmations; nil when there is nothing to lose.
+    public var contentSummary: String? {
+        let hasNote = !note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let images = switch annotations.count {
+        case 0: nil as String?
+        case 1: "1 annotation with its image"
+        case let count: "\(count) annotations with their images"
+        }
+        return switch (hasNote, images) {
+        case (true, let images?): "the note and \(images)"
+        case (true, nil): "the note"
+        case (false, let images?): images
+        case (false, nil): nil
+        }
+    }
+
     private static func newFolder(in root: URL) -> URL {
         root.appendingPathComponent("session-\(UUID().uuidString)", isDirectory: true)
     }

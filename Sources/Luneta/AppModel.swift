@@ -7,20 +7,34 @@ import Observation
 final class AppModel {
     static let sessionsRoot = FileManager.default.temporaryDirectory.appendingPathComponent("Luneta", isDirectory: true)
 
+    enum CopyFeedback: Equatable {
+        /// The prompt text, followed by this many images as separate clipboard items.
+        case prompt(images: Int)
+        case images(Int)
+    }
+
     let session = Session(root: AppModel.sessionsRoot)
     private(set) var isAnnotating = false
+    /// A problem the user should know about, shown until the next action replaces it.
     var status: String?
     /// The newest annotation, which the panel scrolls into view.
     var lastAdded: UUID?
     var needsScreenPermission = false
+    var hotKeyAvailable = true
+    /// What the last copy put on the clipboard, shown in place of the copy button's label for a moment.
+    private(set) var copyFeedback: CopyFeedback?
 
     @ObservationIgnored var onAnnotatingChange: (Bool) -> Void = { _ in }
+    /// Set once the user has agreed to lose the session, so quitting does not ask twice.
+    @ObservationIgnored var quitConfirmed = false
     @ObservationIgnored private lazy var overlay = SelectionOverlay(
         onSelect: { [weak self] rect, screen in self?.capture(rect, on: screen) },
-        onCommit: { [weak self] comment in self?.commit(comment) }
+        onCommit: { [weak self] comment in self?.commit(comment) },
+        onCancel: { [weak self] in self?.stopAnnotating() }
     )
     /// The capture of the current selection, saved only when its comment is committed.
     @ObservationIgnored private var pendingCapture: Task<Data, Error>?
+    @ObservationIgnored private var feedbackReset: Task<Void, Never>?
 
     func toggleAnnotating() {
         if isAnnotating {
@@ -28,19 +42,16 @@ final class AppModel {
             pendingCapture?.cancel()
             pendingCapture = nil
             isAnnotating = false
-        } else {
-            // Preflight stays false after a grant until Luneta restarts, so false can also mean "granted".
-            guard CGPreflightScreenCaptureAccess() || CGRequestScreenCaptureAccess() else {
-                needsScreenPermission = true
-                status = "Turn on Luneta in Screen & System Audio Recording, then quit and reopen Luneta. "
-                    + "If it is already on, just quit and reopen."
-                return
-            }
+        } else if CGPreflightScreenCaptureAccess() || CGRequestScreenCaptureAccess() {
             needsScreenPermission = false
             status = nil
-            overlay.show()
+            overlay.show(number: session.annotations.count + 1)
             isAnnotating = true
+        } else {
+            // Preflight stays false after a grant until Luneta restarts, so false can also mean "granted".
+            needsScreenPermission = true
         }
+        // Also when permission is missing: the owner shows the panel, which explains the recovery.
         onAnnotatingChange(isAnnotating)
     }
 
@@ -76,43 +87,78 @@ final class AppModel {
     func clear() {
         do {
             try session.clear()
-            status = "Session cleared and its files deleted."
+            status = nil
+            feedbackReset?.cancel()
+            copyFeedback = nil
         } catch {
             status = "Could not delete \(session.folder.path): \(error.localizedDescription)"
         }
     }
 
-    var canCopyPrompt: Bool { !session.prompt.isEmpty }
-
-    func copyPrompt() {
-        let pasteboard = NSPasteboard.general
-        pasteboard.clearContents()
-        pasteboard.setString(session.prompt, forType: .string)
-        status = "Prompt copied."
+    func requestClear() {
+        if confirmDeletingSession(title: "Clear this session?", verb: "Clearing", button: "Clear Session") { clear() }
     }
 
-    /// Each image goes on the clipboard as PNG data and as its file, so it pastes into
-    /// inputs that accept either. Many inputs take only the first image of several.
-    func copyImages(_ annotations: [Annotation]) {
-        var items: [NSPasteboardItem] = []
-        for annotation in annotations {
-            guard let png = try? Data(contentsOf: annotation.imageURL) else {
-                status = "Could not read \(annotation.imageURL.lastPathComponent)."
-                return
-            }
-            let item = NSPasteboardItem()
-            item.setData(png, forType: .png)
-            item.setString(annotation.imageURL.absoluteString, forType: .fileURL)
-            items.append(item)
+    /// Explains what quitting deletes and asks to go ahead; true when there is nothing to lose.
+    func confirmQuit(reopening: Bool = false) -> Bool {
+        quitConfirmed = quitConfirmed || confirmDeletingSession(
+            title: reopening ? "Quit and reopen Luneta?" : "Quit Luneta?",
+            verb: "Quitting", button: reopening ? "Quit and Reopen" : "Quit"
+        )
+        return quitConfirmed
+    }
+
+    private func confirmDeletingSession(title: String, verb: String, button: String) -> Bool {
+        guard let summary = session.contentSummary else { return true }
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = title
+        alert.informativeText = "\(verb) deletes \(summary)."
+        if !session.annotations.isEmpty {
+            alert.informativeText += " A prompt you already pasted will point at images that no longer exist."
         }
-        let pasteboard = NSPasteboard.general
-        pasteboard.clearContents()
-        pasteboard.writeObjects(items)
-        status = items.count == 1 ? "Image copied." : "\(items.count) images copied."
+        alert.addButton(withTitle: button).hasDestructiveAction = true
+        alert.addButton(withTitle: "Cancel")
+        NSApp.activate()
+        return alert.runModal() == .alertFirstButtonReturn
+    }
+
+    var canCopyPrompt: Bool { !session.prompt.isEmpty }
+
+    func copyPrompt(to pasteboard: NSPasteboard = .general) {
+        guard canCopyPrompt else { return }
+        do {
+            try Clipboard.write(text: session.prompt, images: session.annotations.map(\.imageURL), to: pasteboard)
+            showFeedback(.prompt(images: session.annotations.count))
+        } catch {
+            status = error.localizedDescription
+        }
+    }
+
+    func copyImages(_ annotations: [Annotation], to pasteboard: NSPasteboard = .general) {
+        guard !annotations.isEmpty else { return }
+        do {
+            try Clipboard.write(text: nil, images: annotations.map(\.imageURL), to: pasteboard)
+            showFeedback(.images(annotations.count))
+        } catch {
+            status = error.localizedDescription
+        }
+    }
+
+    private func showFeedback(_ feedback: CopyFeedback) {
+        status = nil
+        copyFeedback = feedback
+        feedbackReset?.cancel()
+        feedbackReset = Task {
+            try? await Task.sleep(for: .seconds(2))
+            if !Task.isCancelled { copyFeedback = nil }
+        }
     }
 
     /// A new Screen Recording grant reaches only a new process.
     func quitAndReopen() {
+        // Asked before the reopen helper starts, so declining leaves no helper waiting to relaunch later.
+        guard confirmQuit(reopening: true) else { return }
         let reopen = Process()
         reopen.executableURL = URL(fileURLWithPath: "/bin/sh")
         // Waits until this process is gone, so the new one can register the hot key.
@@ -123,6 +169,7 @@ final class AppModel {
         do {
             try reopen.run()
         } catch {
+            quitConfirmed = false
             status = "Could not reopen Luneta: \(error.localizedDescription). Quit it and open it again."
             return
         }
@@ -132,5 +179,32 @@ final class AppModel {
     func openScreenRecordingSettings() {
         let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture")!
         NSWorkspace.shared.open(url)
+    }
+}
+
+/// What Luneta puts on the clipboard. Each write replaces everything that was there.
+enum Clipboard {
+    struct ReadFailure: LocalizedError {
+        let file: String
+        var errorDescription: String? { "Could not read \(file)." }
+    }
+
+    /// The text as the first item, then one item per image, each as PNG data and as its file,
+    /// so it pastes into inputs that accept either.
+    static func write(text: String?, images urls: [URL], to pasteboard: NSPasteboard) throws {
+        var items = try urls.map { url in
+            guard let png = try? Data(contentsOf: url) else { throw ReadFailure(file: url.lastPathComponent) }
+            let item = NSPasteboardItem()
+            item.setData(png, forType: .png)
+            item.setString(url.absoluteString, forType: .fileURL)
+            return item
+        }
+        if let text {
+            let item = NSPasteboardItem()
+            item.setString(text, forType: .string)
+            items.insert(item, at: 0)
+        }
+        pasteboard.clearContents()
+        pasteboard.writeObjects(items)
     }
 }
