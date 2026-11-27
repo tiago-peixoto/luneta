@@ -51,7 +51,7 @@ Captures leave out Luneta's own windows, so the panel and the selection overlay 
 Capturing a region needs the Screen Recording permission.
 The first time annotation mode starts, macOS asks for it.
 If it was denied, open System Settings, then Privacy & Security, then Screen & System Audio Recording, and turn on Luneta.
-After you grant it, quit and reopen Luneta.
+macOS applies the permission only after Luneta restarts, so after you grant it, choose Quit and Reopen in the panel.
 `scripts/build-app.sh` signs with the first Apple Development certificate in your keychain, and the permission then survives rebuilds.
 To get one, sign in with your Apple ID in Xcode, Settings, Accounts, and choose Manage Certificates.
 Without one, the script signs ad hoc, and macOS ties the permission to that exact binary: after each rebuild, grant it again.

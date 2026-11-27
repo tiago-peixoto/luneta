@@ -23,10 +23,14 @@ struct PanelView: View {
             annotations
 
             if let status = model.status {
-                HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 6) {
                     Text(status).font(.callout).foregroundStyle(.secondary)
                     if model.needsScreenPermission {
-                        Button("Open Settings", action: model.openScreenRecordingSettings).controlSize(.small)
+                        HStack {
+                            Button("Open Settings", action: model.openScreenRecordingSettings)
+                            Button("Quit and Reopen", action: model.quitAndReopen)
+                        }
+                        .controlSize(.small)
                     }
                 }
             }

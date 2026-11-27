@@ -29,9 +29,11 @@ final class AppModel {
             pendingCapture = nil
             isAnnotating = false
         } else {
+            // Preflight stays false after a grant until Luneta restarts, so false can also mean "granted".
             guard CGPreflightScreenCaptureAccess() || CGRequestScreenCaptureAccess() else {
                 needsScreenPermission = true
-                status = "Luneta needs the Screen Recording permission to capture regions."
+                status = "Turn on Luneta in Screen & System Audio Recording, then quit and reopen Luneta. "
+                    + "If it is already on, just quit and reopen."
                 return
             }
             needsScreenPermission = false
@@ -107,6 +109,24 @@ final class AppModel {
         pasteboard.clearContents()
         pasteboard.writeObjects(items)
         status = items.count == 1 ? "Image copied." : "\(items.count) images copied."
+    }
+
+    /// A new Screen Recording grant reaches only a new process.
+    func quitAndReopen() {
+        let reopen = Process()
+        reopen.executableURL = URL(fileURLWithPath: "/bin/sh")
+        // Waits until this process is gone, so the new one can register the hot key.
+        reopen.arguments = [
+            "-c", "while /bin/kill -0 \(getpid()) 2>/dev/null; do /bin/sleep 0.1; done; /usr/bin/open \"$0\"",
+            Bundle.main.bundlePath,
+        ]
+        do {
+            try reopen.run()
+        } catch {
+            status = "Could not reopen Luneta: \(error.localizedDescription). Quit it and open it again."
+            return
+        }
+        NSApp.terminate(nil)
     }
 
     func openScreenRecordingSettings() {
