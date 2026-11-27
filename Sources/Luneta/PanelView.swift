@@ -31,7 +31,7 @@ struct PanelView: View {
     private var header: some View {
         ZStack(alignment: .topLeading) {
             Color.clear.frame(height: 248)
-            TitleBlock(heading: "Look closer.", subtitle: "Private on this Mac · Current session", status: model.status)
+            TitleBlock(heading: "Look closer.", subtitle: "Private on this Mac · Current session", status: Self.statusLine(model))
             Button(action: model.toggleAnnotating) {
                 Text(model.isAnnotating ? "Stop annotating" : "Annotate screen")
             }
@@ -87,13 +87,10 @@ struct PanelView: View {
             .disabled(!model.canCopyPrompt)
             .help("Copies the note and comments as text, with the file path of each image. The images themselves are not copied.")
 
-            Button { model.copyImages(model.session.annotations) } label: {
-                Text(imagesLabel)
-                    .contentTransition(.opacity)
-            }
-            .buttonStyle(PanelButtonStyle(kind: .secondary))
-            .disabled(model.session.annotations.isEmpty)
-            .help("Copies every image, replacing what is on the clipboard, including a copied prompt.")
+            Button("Clear session…", action: model.requestClear)
+                .buttonStyle(PanelButtonStyle(kind: .secondary))
+                .disabled(model.session.contentSummary == nil)
+                .help("Deletes the note, the annotations and their images. Luneta says what it will delete and asks first.")
         }
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.14), value: model.copyFeedback)
         .gutters()
@@ -106,9 +103,10 @@ struct PanelView: View {
         return Self.copiedLabel(feedback)
     }
 
-    private var imagesLabel: String {
-        guard let feedback = model.copyFeedback, case .images = feedback else { return "Copy images" }
-        return Self.copiedLabel(feedback)
+    /// Copy images lives in menus, which cannot show a confirmation, so the subtitle line shows it.
+    static func statusLine(_ model: AppModel) -> String? {
+        guard let feedback = model.copyFeedback, case .images = feedback else { return model.status }
+        return copiedLabel(feedback)
     }
 
     static func copiedLabel(_ feedback: AppModel.CopyFeedback) -> String {
@@ -314,7 +312,7 @@ private struct PermissionView: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             Color.clear.frame(height: 384)
-            TitleBlock(heading: "Screen access", subtitle: "Capture only what you select.", status: model.status)
+            TitleBlock(heading: "Screen access", subtitle: "Capture only what you select.", status: PanelView.statusLine(model))
             card.gutters().top(104)
             Text("Quitting clears the current session.")
                 .font(.system(size: 11)).foregroundStyle(Color.muted)

@@ -184,14 +184,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     }
 }
 
-/// The title bar's overflow menu, home of the actions that end the session.
+/// The title bar's overflow menu.
 private struct OverflowMenu: View {
     let model: AppModel
 
     var body: some View {
         Menu {
-            Button("Clear session…", action: model.requestClear)
-                .disabled(model.session.contentSummary == nil)
+            Button("Copy images") { model.copyImages(model.session.annotations) }
+                .disabled(model.session.annotations.isEmpty)
             Divider()
             Button("Quit Luneta") { NSApp.terminate(nil) }
         } label: {

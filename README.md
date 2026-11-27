@@ -38,12 +38,12 @@ When another app, for example Terminal, iTerm or VS Code, or an agent running in
 You allow each reading app once, and after that macOS does not ask that app again.
 An unattended or headless agent cannot answer the prompt, so it cannot read the images until you have allowed its host app.
 Saving images to a folder you choose is not built yet.
-Copy images replaces the clipboard, including a copied prompt, with one item per image, each as PNG data and as its file.
-Its button confirms with the number of images copied.
+Copy images, in the panel's … menu and the menu bar menu, replaces the clipboard, including a copied prompt, with one item per image, each as PNG data and as its file.
+The line under the heading confirms with the number of images copied.
 The receiving app decides which images and which form it takes.
 To copy a single image, use Copy image in its row's … menu.
 
-Clear session, in the panel's … menu and the menu bar menu, deletes the note, the annotations and the session folder with all its images.
+Clear session, next to Copy prompt and in the menu bar menu, deletes the note, the annotations and the session folder with all its images.
 Before it does, Luneta says what it will delete and asks.
 Quitting deletes the same, so Luneta asks before quitting too.
 Clear or quit only after the agent has read the images, because the prompt points at those files.
@@ -64,7 +64,7 @@ The first time annotation mode starts, macOS asks for it.
 If it is missing, the panel shows a Screen access page with Open Settings and Quit and reopen.
 Open Settings goes to Privacy & Security, Screen & System Audio Recording, where you turn on Luneta.
 macOS applies the permission only after Luneta restarts, so after you grant it, choose Quit and reopen.
-Copy prompt and Copy images stay available on that page, and Return to the session goes back to the note and annotations.
+Copy prompt, Copy images and Clear session stay available on that page, and Return to the session goes back to the note and annotations.
 `scripts/build-app.sh` signs with the first Apple Development certificate in your keychain, and the permission then survives rebuilds.
 To get one, sign in with your Apple ID in Xcode, Settings, Accounts, and choose Manage Certificates.
 Without one, the script signs ad hoc, and macOS ties the permission to that exact binary: after each rebuild, grant it again.
