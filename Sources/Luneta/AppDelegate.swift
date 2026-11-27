@@ -17,7 +17,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem = makeStatusItem()
         hotKey = HotKey { [weak self] in self?.toggleAnnotating() }
         if hotKey == nil {
-            model.status = "\(HotKey.display) is taken by another app. Use the Annotate screen button."
+            model.status = "\(HotKey.display) could not be registered. Use the Annotate screen button."
         }
         model.onAnnotatingChange = { [weak self] annotating in self?.annotatingChanged(annotating) }
         showPanel()

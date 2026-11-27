@@ -9,7 +9,7 @@ final class HotKey {
     private var handlerRef: EventHandlerRef?
     private let action: () -> Void
 
-    /// Fails when another app already registered the same shortcut.
+    /// Fails when macOS refuses the registration. It does not detect another app using the same shortcut.
     init?(action: @escaping () -> Void) {
         self.action = action
         var eventType = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))

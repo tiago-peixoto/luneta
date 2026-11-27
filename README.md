@@ -56,7 +56,8 @@ macOS applies the permission only after Luneta restarts, so after you grant it, 
 To get one, sign in with your Apple ID in Xcode, Settings, Accounts, and choose Manage Certificates.
 Without one, the script signs ad hoc, and macOS ties the permission to that exact binary: after each rebuild, grant it again.
 The Control-Option-A shortcut needs no permission.
-If another app already uses it, the panel says so and the button still works.
+macOS does not tell an app when another app uses the same shortcut, so if one does, both may react to it.
+If macOS refuses the shortcut, the panel says so, and the Annotate screen button still works.
 
 ## Build and run
 
