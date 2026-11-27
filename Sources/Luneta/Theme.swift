@@ -38,7 +38,7 @@ extension Font {
     static func heading(_ size: CGFloat) -> Font { .system(size: size, weight: .medium, design: .serif) }
 }
 
-/// Four corner brackets around a ring, on a 24-point grid: the menu bar mark and the capture glyph.
+/// Four corner brackets around a ring, on a 24-point grid: the capture glyph on the Screen access page.
 struct ViewfinderGlyph: Shape {
     func path(in rect: CGRect) -> Path {
         let s = min(rect.width, rect.height) / 24

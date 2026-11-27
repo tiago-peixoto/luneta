@@ -4,7 +4,8 @@ Luneta is a privacy-first macOS tool to annotate regions of the screen and turn 
 
 ## What it does
 
-Luneta lives in a small floating panel and a menu bar item (corner brackets around a ring, with a dot while annotating).
+Luneta lives in a small floating panel, the Dock and a menu bar item (the Spyglass, with a dot while annotating).
+Closing the panel keeps Luneta running, and clicking its Dock icon opens the panel again.
 Press Control-Option-A, or the Annotate screen button, to turn annotation mode on.
 In annotation mode, drag a box over any part of any screen.
 Luneta captures that region as a PNG, and a comment card opens 16 points below the box.

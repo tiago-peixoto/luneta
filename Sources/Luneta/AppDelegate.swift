@@ -27,6 +27,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         // Files from a session that ended in a crash would otherwise stay on disk.
         try? FileManager.default.removeItem(at: AppModel.sessionsRoot)
 
+        NSApp.mainMenu = Self.makeMainMenu()
         panel = makePanel()
         hotKey = HotKey { [weak self] in self?.toggleAnnotating() }
         if hotKey == nil {
@@ -44,7 +45,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        model.confirmQuit() ? .terminateNow : .terminateCancel
+        // The confirmation would open behind the overlay, which sits above alerts.
+        if model.isAnnotating { model.stopAnnotating() }
+        return model.confirmQuit() ? .terminateNow : .terminateCancel
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -59,7 +62,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     private func makePanel() -> NSPanel {
         let panel = NSPanel(
             contentRect: .zero,
-            styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView, .utilityWindow],
+            styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
             backing: .buffered, defer: false
         )
         panel.title = "Luneta"
@@ -90,6 +93,39 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         return panel
     }
 
+    /// The standard app, Edit and Window menus, which also carry Command-Q and the text editing shortcuts.
+    static func makeMainMenu() -> NSMenu {
+        func submenu(_ title: String, _ items: [(String, Selector, String, NSEvent.ModifierFlags)]) -> NSMenuItem {
+            let menu = NSMenu(title: title)
+            for (name, action, key, modifiers) in items {
+                menu.addItem(withTitle: name, action: action, keyEquivalent: key).keyEquivalentModifierMask = modifiers
+            }
+            let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+            item.submenu = menu
+            return item
+        }
+        let main = NSMenu()
+        main.addItem(submenu("Luneta", [
+            ("Hide Luneta", #selector(NSApplication.hide(_:)), "h", .command),
+            ("Quit Luneta", #selector(NSApplication.terminate(_:)), "q", .command),
+        ]))
+        main.addItem(submenu("Edit", [
+            ("Undo", Selector(("undo:")), "z", .command),
+            ("Redo", Selector(("redo:")), "z", [.command, .shift]),
+            ("Cut", #selector(NSText.cut(_:)), "x", .command),
+            ("Copy", #selector(NSText.copy(_:)), "c", .command),
+            ("Paste", #selector(NSText.paste(_:)), "v", .command),
+            ("Select All", #selector(NSText.selectAll(_:)), "a", .command),
+        ]))
+        let window = submenu("Window", [
+            ("Minimize", #selector(NSWindow.performMiniaturize(_:)), "m", .command),
+            ("Close", #selector(NSWindow.performClose(_:)), "w", .command),
+        ])
+        NSApp.windowsMenu = window.submenu
+        main.addItem(window)
+        return main
+    }
+
     private func makeStatusItem() -> NSStatusItem {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item.button?.image = Self.statusImage(annotating: false)
@@ -115,17 +151,42 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         return item
     }
 
-    /// The menu bar mark: monochrome, with a dot in the top-right corner while annotation mode is on.
+    /// The menu bar mark: the app icon's Spyglass as one silhouette with the lens cut out,
+    /// and a dot in the empty top-left corner while annotation mode is on.
     static func statusImage(annotating: Bool) -> NSImage {
         let image = NSImage(size: CGSize(width: 18, height: 18), flipped: true) { rect in
             guard let context = NSGraphicsContext.current?.cgContext else { return false }
-            context.addPath(ViewfinderGlyph().path(in: rect).cgPath)
-            context.setLineWidth(ViewfinderGlyph.strokeStyle(size: rect.width).lineWidth)
-            context.setLineCap(.round)
-            context.strokePath()
+            // Shapes in the app icon's 1024-point layer space (Resources/Luneta.icon), along the tube's axis.
+            let shapes = CGMutablePath()
+            shapes.addRoundedRect(in: CGRect(x: 0, y: -72, width: 50, height: 144), cornerWidth: 18, cornerHeight: 18)
+            shapes.addLines(between: [CGPoint(x: 40, y: -62), CGPoint(x: 220, y: -86), CGPoint(x: 220, y: 86), CGPoint(x: 40, y: 62)])
+            shapes.closeSubpath()
+            shapes.addRoundedRect(in: CGRect(x: 212, y: -104, width: 52, height: 208), cornerWidth: 16, cornerHeight: 16)
+            shapes.addLines(between: [CGPoint(x: 255, y: -96), CGPoint(x: 520, y: -136), CGPoint(x: 520, y: 136), CGPoint(x: 255, y: 96)])
+            shapes.closeSubpath()
+            shapes.addEllipse(in: CGRect(x: 418, y: -152, width: 304, height: 304))
+            // A narrower lens than the icon's 122 keeps the ring at least a point wide at 18 points.
+            let lens = CGPath(ellipseIn: CGRect(x: 475, y: -95, width: 190, height: 190), transform: nil)
+            var axis = CGAffineTransform(rotationAngle: -42 * .pi / 180)
+            let bounds = shapes.copy(using: &axis)!.boundingBoxOfPath
+            let scale = (rect.width - 1) / max(bounds.width, bounds.height)
+            context.saveGState()
+            context.translateBy(x: rect.midX, y: rect.midY)
+            context.scaleBy(x: scale, y: scale)
+            context.translateBy(x: -bounds.midX, y: -bounds.midY)
+            context.concatenate(axis)
+            context.addPath(shapes)
+            // Even-odd would cut holes where the rings overlap the tube.
+            context.fillPath(using: .winding)
+            context.setBlendMode(.clear)
+            context.addPath(lens)
+            // Gaps about a point wide at 18 points, so the eyepiece and the middle ring read as separate parts.
+            for x in [50.0, 192, 264] { context.addRect(CGRect(x: x, y: -110, width: 22, height: 220)) }
+            context.fillPath()
+            context.restoreGState()
             if annotating {
-                let dot = CGRect(x: 13, y: 0, width: 5, height: 5)
                 context.setBlendMode(.clear)
+                let dot = CGRect(x: 0, y: 0, width: 5, height: 5)
                 context.fillEllipse(in: dot.insetBy(dx: -1.25, dy: -1.25))
                 context.setBlendMode(.normal)
                 context.fillEllipse(in: dot)
