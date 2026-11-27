@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds build/Luneta.app: a release binary, ad-hoc signed with the App Sandbox entitlement.
+# Builds build/Luneta.app: a release binary signed with the App Sandbox entitlement.
 set -eu
 root=$(cd "$(dirname "$0")/.." && pwd)
 app="$root/build/Luneta.app"
@@ -9,5 +9,10 @@ rm -rf "$app"
 mkdir -p "$app/Contents/MacOS"
 cp "$(swift build --package-path "$root" -c release --show-bin-path)/Luneta" "$app/Contents/MacOS/Luneta"
 cp "$root/Resources/Info.plist" "$app/Contents/Info.plist"
-codesign --force --sign - --entitlements "$root/Resources/Luneta.entitlements" "$app"
+# macOS records the Screen Recording grant against the signature's designated requirement.
+# For an ad-hoc signature that is the exact binary hash, so every rebuild loses the grant.
+# For a certificate it is the bundle id plus the certificate, which rebuilds keep.
+identity=$(security find-identity -v -p codesigning | awk -F'"' '/"Apple Development/ { print $2; exit }')
+codesign --force --sign "${identity:--}" --entitlements "$root/Resources/Luneta.entitlements" "$app"
+echo "Signed with: ${identity:-ad hoc (no Apple Development certificate found)}"
 echo "$app"

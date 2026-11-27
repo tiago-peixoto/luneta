@@ -10,18 +10,23 @@ final class AppModel {
     let session = Session(root: AppModel.sessionsRoot)
     private(set) var isAnnotating = false
     var status: String?
-    /// The annotation whose comment field should take keyboard focus next.
-    var focusRequest: UUID?
+    /// The newest annotation, which the panel scrolls into view.
+    var lastAdded: UUID?
     var needsScreenPermission = false
 
     @ObservationIgnored var onAnnotatingChange: (Bool) -> Void = { _ in }
-    @ObservationIgnored private lazy var overlay = SelectionOverlay { [weak self] rect, screen in
-        self?.capture(rect, on: screen)
-    }
+    @ObservationIgnored private lazy var overlay = SelectionOverlay(
+        onSelect: { [weak self] rect, screen in self?.capture(rect, on: screen) },
+        onCommit: { [weak self] comment in self?.commit(comment) }
+    )
+    /// The capture of the current selection, saved only when its comment is committed.
+    @ObservationIgnored private var pendingCapture: Task<Data, Error>?
 
     func toggleAnnotating() {
         if isAnnotating {
             overlay.hide()
+            pendingCapture?.cancel()
+            pendingCapture = nil
             isAnnotating = false
         } else {
             guard CGPreflightScreenCaptureAccess() || CGRequestScreenCaptureAccess() else {
@@ -41,13 +46,21 @@ final class AppModel {
         if isAnnotating { toggleAnnotating() }
     }
 
+    // Captured as soon as the marquee is drawn, so the image shows the screen as it was selected.
     private func capture(_ rect: CGRect, on screen: NSScreen) {
+        pendingCapture?.cancel()
+        pendingCapture = Task { try await ScreenCapture.png(of: rect, on: screen) }
+    }
+
+    private func commit(_ comment: String) {
+        guard let capture = pendingCapture else { return }
+        pendingCapture = nil
+        stopAnnotating()
         Task {
             do {
-                let png = try await ScreenCapture.png(of: rect, on: screen)
-                let annotation = try session.addAnnotation(png: png)
+                let annotation = try session.addAnnotation(png: try await capture.value, comment: comment)
                 status = nil
-                focusRequest = annotation.id
+                lastAdded = annotation.id
             } catch {
                 status = "Capture failed: \(error.localizedDescription)"
             }

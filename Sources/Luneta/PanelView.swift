@@ -3,7 +3,6 @@ import SwiftUI
 
 struct PanelView: View {
     @Bindable var model: AppModel
-    @FocusState private var focusedComment: UUID?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -49,7 +48,7 @@ struct PanelView: View {
 
     @ViewBuilder private var annotations: some View {
         if model.session.annotations.isEmpty {
-            Text("No annotations yet. Press \(HotKey.display) or Annotate screen, then drag over any part of any screen.")
+            Text("No annotations yet. Press \(HotKey.display) or Annotate screen, drag over any part of any screen, type a comment and press Enter.")
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -60,13 +59,13 @@ struct PanelView: View {
                         ForEach(Bindable(model.session).annotations) { $annotation in
                             AnnotationRow(
                                 number: (model.session.annotations.firstIndex { $0.id == annotation.id } ?? 0) + 1,
-                                annotation: $annotation, model: model, focusedComment: $focusedComment
+                                annotation: $annotation, model: model
                             )
                             .id(annotation.id)
                         }
                     }
                 }
-                .onChange(of: model.focusRequest) { _, id in
+                .onChange(of: model.lastAdded) { _, id in
                     if let id { withAnimation { proxy.scrollTo(id, anchor: .bottom) } }
                 }
             }
@@ -78,7 +77,6 @@ private struct AnnotationRow: View {
     let number: Int
     @Binding var annotation: Annotation
     let model: AppModel
-    var focusedComment: FocusState<UUID?>.Binding
     @State private var thumbnail: NSImage?
 
     var body: some View {
@@ -99,7 +97,6 @@ private struct AnnotationRow: View {
                 TextField("Comment", text: $annotation.comment, axis: .vertical)
                     .lineLimit(1...6)
                     .textFieldStyle(.roundedBorder)
-                    .focused(focusedComment, equals: annotation.id)
             }
             VStack(spacing: 4) {
                 Button { model.copyImages([annotation]) } label: { Image(systemName: "doc.on.doc") }
@@ -110,12 +107,5 @@ private struct AnnotationRow: View {
             .buttonStyle(.borderless)
         }
         .task(id: annotation.imageURL) { thumbnail = NSImage(contentsOf: annotation.imageURL) }
-        // A new capture's field does not exist until its row appears, so focus it here.
-        .onAppear {
-            guard model.focusRequest == annotation.id else { return }
-            focusedComment.wrappedValue = annotation.id
-            // Cleared so the row does not grab focus again when it scrolls back into view.
-            model.focusRequest = nil
-        }
     }
 }

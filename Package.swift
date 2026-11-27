@@ -8,5 +8,6 @@ let package = Package(
         .target(name: "LunetaCore"),
         .executableTarget(name: "Luneta", dependencies: ["LunetaCore"]),
         .testTarget(name: "LunetaCoreTests", dependencies: ["LunetaCore"]),
+        .testTarget(name: "LunetaTests", dependencies: ["Luneta"]),
     ]
 )

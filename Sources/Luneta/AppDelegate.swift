@@ -77,18 +77,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc private func clearSession() { model.clear() }
 
     private func annotatingChanged(_ annotating: Bool) {
-        // The panel stays above the overlay so comments can be typed while selecting.
-        panel.level = annotating ? NSWindow.Level(SelectionOverlay.level.rawValue + 1) : .floating
         if annotating {
-            showPanel()
+            // Key input must reach Luneta for the comment field and Escape.
+            NSApp.activate()
             escapeMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
                 guard event.keyCode == 53 else { return event } // Escape
                 self?.model.stopAnnotating()
                 return nil
             }
-        } else if let escapeMonitor {
-            NSEvent.removeMonitor(escapeMonitor)
-            self.escapeMonitor = nil
+        } else {
+            if let escapeMonitor { NSEvent.removeMonitor(escapeMonitor) }
+            escapeMonitor = nil
+            showPanel()
         }
     }
 }

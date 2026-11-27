@@ -25,20 +25,15 @@ public final class Session {
     }
 
     @discardableResult
-    public func addAnnotation(png: Data) throws -> Annotation {
+    public func addAnnotation(png: Data, comment: String = "") throws -> Annotation {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         // Never reuse a number, so a removed capture's file name cannot point at a newer image.
         captureCount += 1
         let url = folder.appendingPathComponent("capture-\(captureCount).png")
         try png.write(to: url, options: .atomic)
-        let annotation = Annotation(id: UUID(), imageURL: url, comment: "")
+        let annotation = Annotation(id: UUID(), imageURL: url, comment: comment)
         annotations.append(annotation)
         return annotation
-    }
-
-    public func setComment(_ comment: String, for id: UUID) {
-        guard let index = annotations.firstIndex(where: { $0.id == id }) else { return }
-        annotations[index].comment = comment
     }
 
     public func remove(_ id: UUID) throws {

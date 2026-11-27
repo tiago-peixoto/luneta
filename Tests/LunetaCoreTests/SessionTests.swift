@@ -33,13 +33,14 @@ final class SessionTests {
         try session.clear()
     }
 
-    @Test func commentEditsAppearInPrompt() throws {
+    @Test func commentsAndEditsAppearInPrompt() throws {
         let session = Session(root: root)
         session.note = "Overall ask"
-        let annotation = try session.addAnnotation(png: png)
-        session.setComment("Look here", for: annotation.id)
+        let annotation = try session.addAnnotation(png: png, comment: "Look here")
         #expect(session.prompt.hasPrefix("Overall ask\n\n"))
         #expect(session.prompt.contains("1. Look here\n   Image: `\(annotation.imageURL.path)`"))
+        session.annotations[0].comment = "Edited"
+        #expect(session.prompt.contains("1. Edited\n"))
         try session.clear()
     }
 
