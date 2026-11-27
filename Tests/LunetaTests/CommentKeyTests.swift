@@ -2,7 +2,6 @@ import AppKit
 import Testing
 @testable import Luneta
 
-/// Both reported defects came from two copies of Luneta running at once; these pin the single copy's behaviour.
 /// Drives the comment card with real key events through the window, as typing does.
 /// The window sits far off every screen, so nothing appears in front of the person running the tests.
 @MainActor
