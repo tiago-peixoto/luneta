@@ -10,6 +10,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     private var escapeMonitor: Any?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // A second copy would delete the first one's images below, and both would answer the shortcut,
+        // opening two overlays where Return reaches only one. Seen with the first version still open.
+        if let other = Self.otherCopy(of: Bundle.main.bundleIdentifier ?? "") {
+            let alert = NSAlert()
+            alert.messageText = "Luneta is already open"
+            alert.informativeText = "Another copy is running"
+                + (other.bundleURL.map { " from \($0.path)" } ?? "")
+                + ". Quit that copy, then open this one again."
+            alert.addButton(withTitle: "Quit This Copy")
+            NSApp.activate()
+            alert.runModal()
+            NSApp.terminate(nil)
+            return
+        }
         // Files from a session that ended in a crash would otherwise stay on disk.
         try? FileManager.default.removeItem(at: AppModel.sessionsRoot)
 
@@ -22,6 +36,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         statusItem = makeStatusItem()
         model.onAnnotatingChange = { [weak self] annotating in self?.annotatingChanged(annotating) }
         showPanel()
+    }
+
+    /// Another running app with `bundleID`, never this process.
+    static func otherCopy(of bundleID: String) -> NSRunningApplication? {
+        NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).first { $0.processIdentifier != getpid() }
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {

@@ -80,8 +80,11 @@ Requirements: macOS 15 or later and Xcode 26 or later, which has Swift 6 and the
 ```sh
 scripts/build-app.sh   # builds and signs build/Luneta.app
 open build/Luneta.app
-swift test             # unit tests: prompt builder, session model, comment card placement, clipboard contents
+swift test             # unit tests: prompt builder, session model, comment card, clipboard contents
 ```
+
+Luneta runs as one copy at a time, because copies share one image folder and the Control-Option-A shortcut.
+If another copy is open, for example an older build, a new copy names where the other runs from and quits.
 
 ## Layout
 
