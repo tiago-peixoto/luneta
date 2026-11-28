@@ -62,8 +62,9 @@ struct CommentKeyTests {
         #expect(marquee.selection == selection)
         #expect(marquee.composer === composer)
         #expect(marquee.subviews.count == 1)
-        #expect(composer.field.stringValue == "Fix")
         #expect(window.firstResponder === composer.field.currentEditor())
+        press("s", in: window)
+        #expect(composer.field.stringValue == "Fixs")
     }
 
     @Test func findsAnotherRunningCopyButNeverItself() {
