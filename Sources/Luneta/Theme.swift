@@ -58,8 +58,9 @@ struct ViewfinderGlyph: Shape {
 
 /// A 32-point control with its label and optional shortcut centred as one group.
 /// A leading label read as a text field's placeholder, on Clear session and on a disabled Copy prompt.
+/// A text button has no fill or border and is as wide as its label, like Cancel on the comment card.
 struct PanelButtonStyle: ButtonStyle {
-    enum Kind { case primary, secondary, quiet }
+    enum Kind { case primary, text }
     var kind: Kind
     var shortcut: String?
     @Environment(\.isEnabled) private var isEnabled
@@ -74,12 +75,9 @@ struct PanelButtonStyle: ButtonStyle {
         .lineLimit(1)
         .foregroundStyle(ink)
         .padding(.horizontal, 12)
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: kind == .text ? nil : .infinity)
         .frame(height: 32)
         .background(fill, in: .rect(cornerRadius: 8))
-        .overlay {
-            if kind == .secondary { RoundedRectangle(cornerRadius: 8).strokeBorder(Color.border) }
-        }
         .opacity(configuration.isPressed ? 0.8 : 1)
         .contentShape(.rect(cornerRadius: 8))
     }
@@ -87,16 +85,14 @@ struct PanelButtonStyle: ButtonStyle {
     private var fill: Color {
         switch kind {
         case .primary: isEnabled ? .brass : .wash
-        case .secondary: .canvas
-        case .quiet: .surface
+        case .text: .clear
         }
     }
 
     private var ink: Color {
         switch kind {
         case .primary: isEnabled ? .canvas : .muted
-        case .secondary: isEnabled ? .ink : .muted
-        case .quiet: .muted
+        case .text: isEnabled ? .ink : .muted
         }
     }
 }

@@ -20,7 +20,7 @@ struct PanelView: View {
             }
             footer
         }
-        .frame(minWidth: 360, minHeight: 456, alignment: .top)
+        .frame(minWidth: 360, minHeight: 454, alignment: .top)
         .background(Color.canvas)
         .ignoresSafeArea()
         .onChange(of: model.copyFeedback) { _, feedback in
@@ -30,17 +30,17 @@ struct PanelView: View {
 
     private var header: some View {
         ZStack(alignment: .topLeading) {
-            Color.clear.frame(height: 248)
+            Color.clear.frame(height: 246)
             TitleBlock(heading: "Look closer.", subtitle: "Private on this Mac · Current session", status: Self.statusLine(model))
             Button(action: model.toggleAnnotating) {
                 Text(model.isAnnotating ? "Stop annotating" : "Annotate screen")
             }
             .buttonStyle(PanelButtonStyle(kind: .primary, shortcut: model.hotKeyAvailable ? HotKey.display : nil))
             .accessibilityHint(model.hotKeyAvailable ? "Shortcut: Control-Option-A" : "")
-            .gutters().top(96)
-            SectionLabel("Overall note").gutters().baseline(152)
-            NoteField(note: Bindable(model.session).note).gutters().top(160)
-            SectionLabel("Annotations", count: model.session.annotations.count).gutters().baseline(240)
+            .gutters().top(94)
+            SectionLabel("Overall note").gutters().baseline(150)
+            NoteField(note: Bindable(model.session).note).gutters().top(158)
+            SectionLabel("Annotations", count: model.session.annotations.count).gutters().baseline(238)
         }
     }
 
@@ -87,7 +87,9 @@ struct PanelView: View {
             .help("Copies the note and comments as text, with the file path of each image. The images themselves are not copied.")
 
             Button("Clear session…", action: model.requestClear)
-                .buttonStyle(PanelButtonStyle(kind: .secondary))
+                .buttonStyle(PanelButtonStyle(kind: .text))
+                // The label's right edge on the gutter, like every other right edge; its click area runs on past it.
+                .padding(.trailing, -12)
                 .disabled(model.session.contentSummary == nil)
                 .help("Deletes the note, the annotations and their images. Luneta says what it will delete and asks first.")
         }
@@ -128,7 +130,7 @@ private struct TitleBlock: View {
         Text(heading)
             .font(.heading(24)).foregroundStyle(Color.ink)
             .accessibilityAddTraits(.isHeader)
-            .gutters().baseline(64)
+            .gutters().baseline(62)
         Group {
             if let status {
                 Text(status).foregroundStyle(Color.brass).truncationMode(.middle).help(status)
@@ -137,7 +139,7 @@ private struct TitleBlock: View {
             }
         }
         .font(.system(size: 11)).lineLimit(1)
-        .gutters().baseline(84)
+        .gutters().baseline(82)
     }
 }
 
@@ -304,17 +306,17 @@ private struct PermissionView: View {
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            Color.clear.frame(height: 384)
+            Color.clear.frame(height: 382)
             TitleBlock(heading: "Screen access", subtitle: "Capture only what you select.", status: PanelView.statusLine(model))
-            card.gutters().top(104)
+            card.gutters().top(102)
             Text("Quitting clears the current session.")
                 .font(.system(size: 11)).foregroundStyle(Color.muted)
-                .gutters().baseline(362)
+                .gutters().baseline(360)
             // Without Screen Recording the note can still be written and copied, so the way back stays open.
             Button("Return to the session") { model.needsScreenPermission = false }
                 .buttonStyle(.plain).foregroundStyle(Color.brass)
                 .font(.system(size: 11))
-                .gutters().baseline(380)
+                .gutters().baseline(378)
         }
     }
 
