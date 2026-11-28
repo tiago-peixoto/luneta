@@ -57,6 +57,11 @@ final class CommentComposer: NSView, NSTextFieldDelegate {
 
     override var isFlipped: Bool { true }
 
+    // Without these, clicks on the card reach the marquee behind it, which starts a new selection.
+    override func mouseDown(with event: NSEvent) { window?.makeFirstResponder(field) }
+    override func mouseDragged(with event: NSEvent) {}
+    override func mouseUp(with event: NSEvent) {}
+
     private func fieldHeight(forWidth width: CGFloat) -> CGFloat {
         let lineHeight = ceil(NSLayoutManager().defaultLineHeight(for: field.font!))
         // While typing, the text lives in the field editor; the cell catches up only when editing ends.

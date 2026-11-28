@@ -43,6 +43,29 @@ struct CommentKeyTests {
         #expect(window.firstResponder === composer?.field.currentEditor())
     }
 
+    @Test func clickingTheCardPaddingKeepsTheSelectionAndComment() {
+        let (window, marquee) = overlay { _ in }
+        let selection = CGRect(x: 100, y: 300, width: 200, height: 100)
+        marquee.showComposer(for: selection)
+        let composer = marquee.composer!
+        "Fix".forEach { press(String($0), in: window) }
+        let padding = composer.convert(CGPoint(x: 4, y: 4), to: nil)
+        // Off-screen windows drop mouse events, so deliver them to the view the click hits, as the window would.
+        let hit = marquee.hitTest(marquee.convert(padding, from: nil))!
+        #expect(hit === composer)
+        func click(_ type: NSEvent.EventType) -> NSEvent {
+            NSEvent.mouseEvent(with: type, location: padding, modifierFlags: [], timestamp: 0,
+                               windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
+        }
+        hit.mouseDown(with: click(.leftMouseDown))
+        hit.mouseUp(with: click(.leftMouseUp))
+        #expect(marquee.selection == selection)
+        #expect(marquee.composer === composer)
+        #expect(marquee.subviews.count == 1)
+        #expect(composer.field.stringValue == "Fix")
+        #expect(window.firstResponder === composer.field.currentEditor())
+    }
+
     @Test func findsAnotherRunningCopyButNeverItself() {
         #expect(AppDelegate.otherCopy(of: "com.apple.finder") != nil)
         #expect(AppDelegate.otherCopy(of: "dev.luneta.not-installed") == nil)
