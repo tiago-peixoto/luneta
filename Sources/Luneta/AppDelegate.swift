@@ -60,7 +60,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     }
 
     private func makePanel() -> NSPanel {
-        let panel = NSPanel(
+        let panel = Panel(
             contentRect: .zero,
             styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
             backing: .buffered, defer: false
@@ -75,14 +75,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         panel.isReleasedWhenClosed = false
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         let content = NSHostingView(rootView: PanelView(model: model))
-        // Its minimum would be applied to the area below the title bar, making the window 24 points taller.
+        // Its minimum would be applied to the area below the title bar, making the window 28 points taller.
         content.sizingOptions = []
         panel.contentView = content
         let overflow = NSTitlebarAccessoryViewController()
         overflow.layoutAttribute = .trailing
         // The title bar sizes an accessory from its view's frame, which a hosting view leaves empty.
-        overflow.view = NSHostingView(rootView: OverflowMenu(model: model).frame(width: 40, height: 28))
-        overflow.view.frame.size = CGSize(width: 40, height: 28)
+        overflow.view = NSHostingView(rootView: OverflowMenu(model: model).frame(width: 60, height: 28))
+        // 60 points puts the 28-point menu on the content's 16-point right inset.
+        overflow.view.frame.size = CGSize(width: 60, height: 28)
         panel.addTitlebarAccessoryViewController(overflow)
         // The design's 360 by 456 points is the whole window, title bar included.
         panel.minSize = CGSize(width: 360, height: 456)
@@ -218,6 +219,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
             if let escapeMonitor { NSEvent.removeMonitor(escapeMonitor) }
             escapeMonitor = nil
             showPanel()
+        }
+    }
+}
+
+/// Keeps the close and minimize buttons on the content's 16-point inset, with their native spacing.
+/// AppKit puts them back each time it lays out the title bar, after a resize or a title change for example,
+/// so they are moved again after every layout pass, not only after a resize.
+final class Panel: NSPanel {
+    static let buttonInset: CGFloat = 16
+    private var buttonSpacing: CGFloat?
+
+    override func layoutIfNeeded() {
+        super.layoutIfNeeded()
+        guard let close = standardWindowButton(.closeButton), let minimize = standardWindowButton(.miniaturizeButton),
+              let titleBar = close.superview else { return }
+        let x = titleBar.convert(CGPoint(x: Self.buttonInset, y: 0), from: nil).x
+        // Away from the inset, the buttons sit where AppKit just laid them out.
+        if close.frame.minX != x { buttonSpacing = minimize.frame.minX - close.frame.minX }
+        guard let buttonSpacing else { return }
+        for (button, minX) in [(close, x), (minimize, x + buttonSpacing)] where button.frame.minX != minX {
+            button.setFrameOrigin(CGPoint(x: minX, y: button.frame.minY))
         }
     }
 }

@@ -12,11 +12,11 @@ struct PanelView: View {
             if model.needsScreenPermission {
                 PermissionView(model: model)
                 Spacer(minLength: 0)
-                Rectangle().fill(Color.border).frame(height: 1).padding(.top, 12)
+                Rectangle().fill(Color.border).frame(height: 1).gutters().padding(.top, 12)
             } else {
                 header
                 annotations
-                Rectangle().fill(Color.border).frame(height: 1).padding(.top, 8)
+                Rectangle().fill(Color.border).frame(height: 1).gutters().padding(.top, 8)
             }
             footer
         }
@@ -47,8 +47,7 @@ struct PanelView: View {
     @ViewBuilder private var annotations: some View {
         Group {
             if model.session.annotations.isEmpty {
-                EmptyAnnotations().frame(minHeight: 136, maxHeight: .infinity)
-                    .padding(.bottom, 4)
+                EmptyAnnotations().frame(minHeight: 140, maxHeight: .infinity)
             } else {
                 ScrollViewReader { proxy in
                     ScrollView {
@@ -118,7 +117,7 @@ struct PanelView: View {
     }
 }
 
-/// The letter-spaced name in the title bar, the serif heading and its one-line subtitle.
+/// The serif heading and its one-line subtitle.
 /// A status message takes the subtitle's place, so problems never move the layout.
 private struct TitleBlock: View {
     let heading: String
@@ -126,12 +125,6 @@ private struct TitleBlock: View {
     var status: String?
 
     var body: some View {
-        Text("LUNETA")
-            .font(.system(size: 11, weight: .medium)).kerning(2)
-            .foregroundStyle(Color.muted)
-            .frame(maxWidth: .infinity)
-            .accessibilityHidden(true)
-            .baseline(24)
         Text(heading)
             .font(.heading(24)).foregroundStyle(Color.ink)
             .accessibilityAddTraits(.isHeader)
@@ -216,7 +209,7 @@ private struct NoteField: View {
 private struct EmptyAnnotations: View {
     var body: some View {
         ZStack(alignment: .top) {
-            Color.clear.frame(height: 136)
+            Color.clear.frame(height: 140)
             Ornament().frame(width: 88, height: 10).top(23)
             Text("Point to what matters.").font(.heading(17)).foregroundStyle(Color.ink).baseline(60)
             Text("Select a region, then add a comment.").font(.system(size: 12)).foregroundStyle(Color.muted)
@@ -259,7 +252,7 @@ private struct AnnotationRow: View {
             Text("\(number)")
                 .font(.system(size: 11, weight: .medium).monospacedDigit())
                 .foregroundStyle(Color.muted)
-                .frame(width: 26)
+                .frame(width: 28)
                 .accessibilityHidden(true)
             Group {
                 if let thumbnail {
@@ -270,7 +263,6 @@ private struct AnnotationRow: View {
             }
             .frame(width: 56, height: 32)
             .clipShape(.rect(cornerRadius: 4))
-            .padding(.leading, 2)
             .accessibilityLabel("Screenshot \(number)")
             TextField("Add a comment", text: $annotation.comment, axis: .vertical)
                 .textFieldStyle(.plain)
@@ -281,6 +273,7 @@ private struct AnnotationRow: View {
                 .accessibilityLabel("Comment \(number)")
                 .padding(.leading, 12)
                 .padding(.vertical, 6)
+                .padding(.trailing, 8)
             Menu {
                 Button("Copy image") { model.copyImages([annotation]) }
                 Divider()
@@ -292,7 +285,7 @@ private struct AnnotationRow: View {
             .buttonStyle(.plain)
             .menuIndicator(.hidden)
             .fixedSize()
-            .frame(width: 24)
+            .frame(width: 28)
             .accessibilityLabel("Actions for annotation \(number)")
         }
         .frame(minHeight: 44)
@@ -327,7 +320,7 @@ private struct PermissionView: View {
 
     private var card: some View {
         ZStack(alignment: .topLeading) {
-            Color.clear.frame(height: 232)
+            Color.clear.frame(height: 240)
             ViewfinderGlyph().stroke(Color.brass, style: ViewfinderGlyph.strokeStyle(size: 24))
                 .frame(width: 24, height: 24)
                 .accessibilityHidden(true)
@@ -337,7 +330,7 @@ private struct PermissionView: View {
                 .padding(.leading, 52).baseline(34)
             Group {
                 Text("Luneta needs permission to capture").baseline(64)
-                Text("the regions you select. Images stay local.").baseline(82)
+                Text("the regions you select. Images stay local.").baseline(84)
                 Text("1 Open Settings and enable Luneta.").baseline(114)
                 Text("2 Return here, then quit and reopen.").baseline(134)
             }
@@ -349,10 +342,10 @@ private struct PermissionView: View {
                 .padding(.horizontal, 16).top(152)
             Button(action: model.quitAndReopen) {
                 Text("Quit and reopen").font(.system(size: 12, weight: .medium)).foregroundStyle(Color.ink)
-                    .frame(maxWidth: .infinity, minHeight: 28).contentShape(.rect)
+                    .frame(maxWidth: .infinity, minHeight: 32).contentShape(.rect)
             }
             .buttonStyle(.plain)
-            .padding(.horizontal, 16).baseline(210)
+            .padding(.horizontal, 16).top(192)
         }
         .background(Color.surface, in: .rect(cornerRadius: 8))
         .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(Color.border) }

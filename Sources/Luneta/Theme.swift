@@ -56,7 +56,8 @@ struct ViewfinderGlyph: Shape {
     }
 }
 
-/// A 32-point control with its label at the leading edge and an optional shortcut at the trailing edge.
+/// A 32-point control with its label and optional shortcut centred as one group.
+/// A leading label read as a text field's placeholder, on Clear session and on a disabled Copy prompt.
 struct PanelButtonStyle: ButtonStyle {
     enum Kind { case primary, secondary, quiet }
     var kind: Kind
@@ -66,7 +67,6 @@ struct PanelButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         HStack(spacing: 8) {
             configuration.label.font(.system(size: 12, weight: .semibold))
-            Spacer(minLength: 0)
             if let shortcut {
                 Text(shortcut).font(.system(size: 11)).accessibilityHidden(true)
             }
@@ -74,6 +74,7 @@ struct PanelButtonStyle: ButtonStyle {
         .lineLimit(1)
         .foregroundStyle(ink)
         .padding(.horizontal, 12)
+        .frame(maxWidth: .infinity)
         .frame(height: 32)
         .background(fill, in: .rect(cornerRadius: 8))
         .overlay {
