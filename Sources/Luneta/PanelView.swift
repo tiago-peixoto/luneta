@@ -88,8 +88,6 @@ struct PanelView: View {
 
             Button("Clear session…", action: model.requestClear)
                 .buttonStyle(PanelButtonStyle(kind: .text))
-                // The label's right edge on the gutter, like every other right edge; its click area runs on past it.
-                .padding(.trailing, -12)
                 .disabled(model.session.contentSummary == nil)
                 .help("Deletes the note, the annotations and their images. Luneta says what it will delete and asks first.")
         }
@@ -189,7 +187,7 @@ private struct NoteField: View {
                 if note.isEmpty {
                     ZStack(alignment: .topLeading) {
                         Color.clear.frame(height: 56)
-                        Text("What should change?").font(.system(size: 13)).baseline(22)
+                        Text("What should change?").font(.system(size: 12)).baseline(22)
                         Text("Add context for the whole prompt…").font(.system(size: 12)).baseline(42)
                     }
                     .foregroundStyle(Color.muted)
@@ -213,7 +211,7 @@ private struct EmptyAnnotations: View {
         ZStack(alignment: .top) {
             Color.clear.frame(height: 140)
             Ornament().frame(width: 88, height: 10).top(23)
-            Text("Point to what matters.").font(.heading(17)).foregroundStyle(Color.ink).baseline(60)
+            Text("Point to what matters.").font(.heading(16)).foregroundStyle(Color.ink).baseline(60)
             Text("Select a region, then add a comment.").font(.system(size: 12)).foregroundStyle(Color.muted)
                 .baseline(84)
             Text("↵ Save    Esc Cancel").font(.system(size: 11)).foregroundStyle(Color.muted)
@@ -266,16 +264,27 @@ private struct AnnotationRow: View {
             .frame(width: 56, height: 32)
             .clipShape(.rect(cornerRadius: 4))
             .accessibilityLabel("Screenshot \(number)")
-            TextField("Add a comment", text: $annotation.comment, axis: .vertical)
+            TextField("", text: $annotation.comment, axis: .vertical)
                 .textFieldStyle(.plain)
                 .font(.system(size: 12))
                 .lineLimit(editing ? 1...8 : 1...2)
                 .foregroundStyle(Color.ink)
                 .focused($editing)
                 .accessibilityLabel("Comment \(number)")
+                .background(alignment: .leading) {
+                    // macOS 26 ignores the prompt colour, so draw it with the panel's muted ink.
+                    if annotation.comment.isEmpty {
+                        Text("Add a comment")
+                            .font(.system(size: 12)).foregroundStyle(Color.muted)
+                            .allowsHitTesting(false).accessibilityHidden(true)
+                    }
+                }
                 .padding(.leading, 12)
-                .padding(.vertical, 6)
+                .frame(minHeight: 28)
+                .padding(.vertical, 4)
                 .padding(.trailing, 8)
+                .contentShape(.rect)
+                .onTapGesture { editing = true }
             Menu {
                 Button("Copy image") { model.copyImages([annotation]) }
                 Divider()
@@ -313,10 +322,14 @@ private struct PermissionView: View {
                 .font(.system(size: 11)).foregroundStyle(Color.muted)
                 .gutters().baseline(360)
             // Without Screen Recording the note can still be written and copied, so the way back stays open.
-            Button("Return to the session") { model.needsScreenPermission = false }
-                .buttonStyle(.plain).foregroundStyle(Color.brass)
-                .font(.system(size: 11))
-                .gutters().baseline(378)
+            Button { model.needsScreenPermission = false } label: {
+                Text("Return to the session")
+                    .font(.system(size: 11))
+                    .frame(minHeight: 28, alignment: .bottom)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain).foregroundStyle(Color.brass)
+            .gutters().baseline(378)
         }
     }
 
@@ -333,8 +346,8 @@ private struct PermissionView: View {
             Group {
                 Text("Luneta needs permission to capture").baseline(64)
                 Text("the regions you select. Images stay local.").baseline(84)
-                Text("1 Open Settings and enable Luneta.").baseline(114)
-                Text("2 Return here, then quit and reopen.").baseline(134)
+                Text("1 Open Settings and enable Luneta.").baseline(116)
+                Text("2 Return here, then quit and reopen.").baseline(136)
             }
             .font(.system(size: 12)).foregroundStyle(Color.muted)
             .padding(.leading, 16)

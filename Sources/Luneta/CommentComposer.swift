@@ -24,7 +24,7 @@ final class CommentComposer: NSView, NSTextFieldDelegate {
         cancelButton.onPress = onCancel
         saveButton.onPress = { [weak self] in self?.save() }
 
-        field.font = .systemFont(ofSize: 13)
+        field.font = .systemFont(ofSize: 12)
         field.textColor = Palette.ink
         field.isBordered = false
         field.drawsBackground = false
@@ -34,7 +34,7 @@ final class CommentComposer: NSView, NSTextFieldDelegate {
         field.cell?.isScrollable = false
         field.lineBreakMode = .byWordWrapping
         field.placeholderAttributedString = NSAttributedString(string: "What should change here?", attributes: [
-            .font: NSFont.systemFont(ofSize: 13), .foregroundColor: Palette.muted,
+            .font: NSFont.systemFont(ofSize: 12), .foregroundColor: Palette.muted,
         ])
         field.delegate = self
         field.setAccessibilityLabel("Comment for annotation \(number)")
@@ -63,7 +63,8 @@ final class CommentComposer: NSView, NSTextFieldDelegate {
         let cell = field.cell!.copy() as! NSCell
         cell.stringValue = (field.currentEditor() as? NSTextView)?.string ?? field.stringValue
         let measured = cell.cellSize(forBounds: CGRect(x: 0, y: 0, width: width, height: .greatestFiniteMagnitude)).height
-        return min(max(ceil(measured), lineHeight), lineHeight * CGFloat(Self.maximumLines))
+        let height = min(max(measured, 28), lineHeight * CGFloat(Self.maximumLines))
+        return ceil(height / 4) * 4
     }
 
     private func fieldWidth(forWidth width: CGFloat) -> CGFloat { width - 2 * Self.padding + 4 }
@@ -84,7 +85,7 @@ final class CommentComposer: NSView, NSTextFieldDelegate {
     }
 
     override func draw(_ dirtyRect: NSRect) {
-        let card = NSBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), xRadius: 11.5, yRadius: 11.5)
+        let card = NSBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), xRadius: 7.5, yRadius: 7.5)
         Palette.surface.setFill()
         card.fill()
         Palette.border.setStroke()
@@ -105,7 +106,7 @@ final class CommentComposer: NSView, NSTextFieldDelegate {
     private func save() { onSave(field.stringValue) }
 }
 
-/// A 32-point action drawn in the panel's style: its title at the leading edge, a shortcut at the trailing edge.
+/// A 32-point action with the same centred label and shortcut as panel buttons.
 final class PillButton: NSButton {
     var onPress: () -> Void = {}
     private let shortcut: String
@@ -135,11 +136,13 @@ final class PillButton: NSButton {
         let shape = NSBezierPath(roundedRect: bounds, xRadius: 8, yRadius: 8)
         (isHighlighted ? fill.blended(withFraction: 0.15, of: ink) ?? fill : fill).setFill()
         shape.fill()
-        NSAttributedString(string: title, attributes: [
+        let label = NSAttributedString(string: title, attributes: [
             .font: NSFont.systemFont(ofSize: 12, weight: .semibold), .foregroundColor: ink,
-        ]).draw(baselineAt: CGPoint(x: 12, y: 21))
+        ])
         let key = NSAttributedString(string: shortcut, attributes: [.font: NSFont.systemFont(ofSize: 11), .foregroundColor: ink])
-        key.draw(baselineAt: CGPoint(x: bounds.width - 12 - key.size().width, y: 21))
+        let left = (bounds.width - label.size().width - 8 - key.size().width) / 2
+        label.draw(baselineAt: CGPoint(x: left, y: 21))
+        key.draw(baselineAt: CGPoint(x: left + label.size().width + 8, y: 21))
     }
 
     override var focusRingMaskBounds: NSRect { bounds }

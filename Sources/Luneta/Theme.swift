@@ -52,13 +52,13 @@ struct ViewfinderGlyph: Shape {
     }
 
     static func strokeStyle(size: CGFloat) -> StrokeStyle {
-        StrokeStyle(lineWidth: 1.8 * size / 24, lineCap: .round)
+        StrokeStyle(lineWidth: 2 * size / 24, lineCap: .round)
     }
 }
 
 /// A 32-point control with its label and optional shortcut centred as one group.
 /// A leading label read as a text field's placeholder, on Clear session and on a disabled Copy prompt.
-/// A text button has no fill or border and is as wide as its label, like Cancel on the comment card.
+/// A text button has no fill or border, like Cancel on the comment card.
 struct PanelButtonStyle: ButtonStyle {
     enum Kind { case primary, text }
     var kind: Kind
@@ -75,7 +75,7 @@ struct PanelButtonStyle: ButtonStyle {
         .lineLimit(1)
         .foregroundStyle(ink)
         .padding(.horizontal, 12)
-        .frame(maxWidth: kind == .text ? nil : .infinity)
+        .frame(minWidth: 0, maxWidth: .infinity)
         .frame(height: 32)
         .background(fill, in: .rect(cornerRadius: 8))
         .opacity(configuration.isPressed ? 0.8 : 1)
