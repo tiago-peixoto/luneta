@@ -48,13 +48,12 @@ A value Luneta could not read, such as a window with no title, leaves out its li
 Its button confirms with "Copied · text only".
 It carries no images, because with images beside it a rich text field pastes only the images and drops the prompt.
 The image paths are for agents that can read files on this Mac, such as a coding agent in a terminal.
-At first launch, Luneta asks for a folder for its images.
-It saves them in a folder named `Luneta` that it creates inside the folder you choose, where an agent in a terminal can read them.
+Luneta saves the images in `~/Pictures/Luneta`, where an agent in a terminal can read them without a macOS prompt.
+To use another folder, choose Change folder… in the panel's … menu or the menu bar menu.
+Luneta then saves images in a folder named `Luneta` that it creates inside the folder you choose, and remembers it across launches.
 Choose a folder outside Desktop and Documents, because macOS may ask before an agent reads files there.
 Also avoid a folder that iCloud Drive, Dropbox or a backup tool syncs, because that tool would upload your images.
-Luneta remembers the folder across launches.
-If you cancel, Luneta asks again when you start annotating.
-If the folder is later deleted, or is on a disk that is not connected, Luneta says so and asks for a folder again.
+If the folder you chose is deleted, or is on a disk that is not connected, Luneta says so and saves in `~/Pictures/Luneta` until it is back.
 A capture Luneta could not save waits until you choose a folder or discard it.
 Copy images, in the panel's … menu and the menu bar menu, replaces the clipboard, including a copied prompt, with one item per image, each as PNG data and as its file.
 The line under the heading confirms with the number of images copied.
@@ -71,10 +70,10 @@ Clear or quit only after the agent has read the images, because the prompt point
 Luneta never sends your screenshots, notes or comments anywhere.
 Luneta makes no network calls, sends no analytics and has no auto-update.
 The app runs in the macOS App Sandbox without the network entitlement, so macOS itself refuses any outgoing connection.
-Outside its own container, the sandbox lets it write only in the folder you choose.
+Outside its own container, the sandbox lets it read and write only in the Pictures folder and a folder you choose with Change folder….
 Images are written only to session folders inside the `Luneta` folder that Luneta creates there.
 Clear and quitting the app delete the session folder, and launching the app deletes session folders a crash left behind.
-Luneta never deletes anything else in the folder you chose.
+Luneta never deletes anything else in Pictures or in the folder you chose.
 Until Luneta deletes them, coding agents and other apps on this Mac can read the images.
 If you choose a folder that iCloud Drive, Dropbox or a backup tool syncs, that tool uploads your images.
 Captures leave out only the selection overlay, so Luneta's panel appears in an image like any other window.
@@ -109,7 +108,7 @@ If another copy is open, for example an older build, a new copy names where the 
 
 ## Layout
 
-- `Sources/LunetaCore`: the session model (note, annotations, session folder), the bookmark of the chosen image folder and the prompt builder, with no UI code.
+- `Sources/LunetaCore`: the session model (note, annotations, session folder), the image folder with its bookmark and the prompt builder, with no UI code.
 - `Sources/Luneta`: the app: panel, menu bar item, global shortcut, selection overlay, comment card and screen capture.
   `Theme.swift` holds the Observatory colours, the heading font and the shared controls.
 - `Resources`: the app's `Info.plist`, sandbox entitlements and `Luneta.icon`, the layered app icon made for Icon Composer.

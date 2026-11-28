@@ -114,20 +114,19 @@ final class AppModel {
         }
     }
 
-    /// Opens the folder chosen at an earlier launch, or asks for one when there is none or it is gone.
+    /// Opens the folder chosen with Change folder, or Pictures, and asks for a folder only when Luneta can write in neither.
     func openImageFolder() {
-        var problem: String?
-        if let bookmark = UserDefaults.standard.data(forKey: Self.folderBookmarkKey) {
-            do {
-                let (folder, refreshed) = try ImageFolder.resolve(bookmark)
-                try use(folder, bookmark: refreshed)
-            } catch {
-                problem = "Luneta can no longer reach the folder you chose for captures. It may have been deleted, "
-                    + "or be on a disk that is not connected."
-            }
-        }
-        if session.folder == nil && !chooseImageFolder(problem: problem) {
-            status = Self.noFolderStatus
+        let pictures = Self.homeFolder.appendingPathComponent("Pictures", isDirectory: true)
+        do {
+            // The bookmark stays saved when it fails, so a folder on a disk that is not connected works again once it is.
+            let launch = try ImageFolder.openAtLaunch(
+                bookmark: UserDefaults.standard.data(forKey: Self.folderBookmarkKey), defaultFolder: pictures
+            )
+            try use(launch.folder, bookmark: launch.refreshedBookmark)
+            if launch.bookmarkFailed { status = "Chosen folder not found. Saving to Pictures/\(ImageFolder.subfolderName)." }
+        } catch {
+            let problem = "Luneta cannot save captures in \(pictures.path): \(error.localizedDescription)"
+            if !chooseImageFolder(problem: problem) { status = Self.noFolderStatus }
         }
         // At launch, before this run saved anything, so every session folder there is left from a crash.
         if let images = session.folder?.deletingLastPathComponent() {
@@ -183,8 +182,8 @@ final class AppModel {
         """
 
     /// Inside the sandbox, `homeDirectoryForCurrentUser` is the app's container, not the person's home folder.
-    static var homeFolder: URL? {
-        getpwuid(getuid()).map { URL(fileURLWithPath: String(cString: $0.pointee.pw_dir), isDirectory: true) }
+    static var homeFolder: URL {
+        URL(fileURLWithPath: String(cString: getpwuid(getuid())!.pointee.pw_dir), isDirectory: true)
     }
 
     func remove(_ id: UUID) {

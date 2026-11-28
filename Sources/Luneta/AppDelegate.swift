@@ -145,6 +145,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         menu.addItem(.separator())
         menu.addItem(withTitle: "Clear session…", action: #selector(clearSession), keyEquivalent: "")
         menu.addItem(.separator())
+        menu.addItem(withTitle: "Change folder…", action: #selector(changeFolder), keyEquivalent: "")
+        menu.addItem(.separator())
         menu.addItem(withTitle: "Quit Luneta", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         menu.items.forEach { if $0.action != #selector(NSApplication.terminate(_:)) && $0.action != nil { $0.target = self } }
         item.menu = menu
@@ -203,6 +205,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     @objc private func copyPrompt() { model.copyPrompt() }
     @objc private func copyImages() { model.copyImages(model.session.annotations) }
     @objc private func clearSession() { model.requestClear() }
+    @objc private func changeFolder() { model.chooseImageFolder() }
 
     private func annotatingChanged(_ annotating: Bool) {
         statusItem.button?.image = Self.statusImage(annotating: annotating)
@@ -253,6 +256,7 @@ private struct OverflowMenu: View {
         Menu {
             Button("Copy images") { model.copyImages(model.session.annotations) }
                 .disabled(model.session.annotations.isEmpty)
+            Button("Change folder…") { model.chooseImageFolder() }
             Divider()
             Button("Quit Luneta") { NSApp.terminate(nil) }
         } label: {

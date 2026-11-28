@@ -1,9 +1,27 @@
 import Foundation
 
-/// The folder the person chose for images, kept across launches by a security-scoped bookmark.
-/// Luneta writes only inside a subfolder of its own there, because the chosen folder may hold the person's files.
+/// The folder for images: Pictures by default, or one the person chose, kept across launches by a security-scoped bookmark.
+/// Luneta writes only inside a subfolder of its own there, because the folder may hold the person's files.
 public enum ImageFolder {
     public static let subfolderName = "Luneta"
+
+    public struct Launch: Equatable {
+        public let folder: URL
+        /// A new bookmark to store, because the saved one was stale.
+        public let refreshedBookmark: Data?
+        /// The saved folder no longer works, so this run uses the default.
+        public let bookmarkFailed: Bool
+    }
+
+    /// The folder for this run: the saved choice while Luneta can still write there, otherwise `defaultFolder`.
+    /// Throws when Luneta cannot write in `defaultFolder` either.
+    public static func openAtLaunch(bookmark: Data?, defaultFolder: URL) throws -> Launch {
+        if let bookmark, let (folder, refreshed) = try? resolve(bookmark), (try? imagesFolder(in: folder)) != nil {
+            return Launch(folder: folder, refreshedBookmark: refreshed, bookmarkFailed: false)
+        }
+        _ = try imagesFolder(in: defaultFolder)
+        return Launch(folder: defaultFolder, refreshedBookmark: nil, bookmarkFailed: bookmark != nil)
+    }
 
     public static func bookmark(for chosen: URL) throws -> Data {
         try chosen.bookmarkData(options: .withSecurityScope, includingResourceValuesForKeys: nil, relativeTo: nil)
