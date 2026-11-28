@@ -8,15 +8,14 @@ enum ScreenCapture {
     }
 
     /// Captures `rect` (AppKit global coordinates, inside `screen`) as PNG data.
-    /// Luneta's own windows (the panel and the selection overlay) are left out of the image.
-    static func png(of rect: CGRect, on screen: NSScreen) async throws -> Data {
+    /// The windows in `hidden` are left out of the image. Every other window is captured, Luneta's panel included.
+    static func png(of rect: CGRect, on screen: NSScreen, hiding hidden: [CGWindowID]) async throws -> Data {
         let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
         let displayID = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID
         guard let display = content.displays.first(where: { $0.displayID == displayID }) else {
             throw Failure(errorDescription: "The selected screen is no longer available.")
         }
-        let ownApp = content.applications.filter { $0.processID == ProcessInfo.processInfo.processIdentifier }
-        let filter = SCContentFilter(display: display, excludingApplications: ownApp, exceptingWindows: [])
+        let filter = SCContentFilter(display: display, excludingWindows: content.windows.filter { hidden.contains($0.windowID) })
 
         let config = SCStreamConfiguration()
         // sourceRect is in the display's own points, with the origin at its top-left corner.

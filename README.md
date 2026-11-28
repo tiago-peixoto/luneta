@@ -4,18 +4,20 @@ Luneta is a privacy-first macOS tool to annotate regions of the screen and turn 
 
 ## What it does
 
-Luneta lives in a small floating panel and a menu bar item (a crosshair icon).
+Luneta lives in a small floating panel, the Dock and a menu bar item: Jupiter and its four moons, as Galileo drew them in 1610, with a dot while annotating.
+Closing the panel keeps Luneta running, and clicking its Dock icon opens the panel again.
 Press Control-Option-A, or the Annotate screen button, to turn annotation mode on.
 In annotation mode, drag a box over any part of any screen.
-Luneta captures that region as a PNG, and a comment field opens beside the box.
-Type the comment and press Enter: Luneta saves the annotation and leaves annotation mode.
-Press Escape instead to discard the selection and leave annotation mode.
+Luneta captures that region as a PNG, and a comment card opens 16 points below the box.
+Type the comment and press Enter or Save: Luneta saves the annotation and leaves annotation mode.
+Press Escape or Cancel instead to discard the selection and leave annotation mode.
 Repeat for as many annotations as you need.
-The panel lists them in order, and each one can be edited, copied or removed there.
+The panel lists them in order.
+Click a comment to edit it, and use a row's … menu to copy its image or delete it.
 
-Write the overall ask in the note field at the top of the panel.
+Write the overall ask in the Overall note field at the top of the panel.
 
-Copy prompt puts one text prompt on the clipboard, in the style of lavish-axi feedback:
+Copy prompt puts the prompt on the clipboard as text only, in the style of lavish-axi feedback:
 
 ```
 Fix the signup form layout on narrow windows.
@@ -29,18 +31,23 @@ Annotations (each refers to a screenshot saved as a PNG file):
    Image: `/path/to/session/capture-2.png`
 ```
 
+Its button confirms with "Copied · text only".
+It carries no images, because with images beside it a rich text field pastes only the images and drops the prompt.
 The image paths are for agents that can read files on this Mac, such as a coding agent in a terminal.
 The images live in Luneta's container folder, which macOS protects.
 When another app, for example Terminal, iTerm or VS Code, or an agent running in it, first reads one of these images, macOS asks whether that app may access data from other apps.
 You allow each reading app once, and after that macOS does not ask that app again.
 An unattended or headless agent cannot answer the prompt, so it cannot read the images until you have allowed its host app.
 Saving images to a folder you choose is not built yet.
-A remote assistant cannot open a local path, so for web chats use Copy images and paste the pictures into the input.
-Copy images puts every image on the clipboard, both as PNG data and as its file.
-Many inputs accept only the first image of several, so each annotation also has its own copy button.
+Copy images, in the panel's … menu and the menu bar menu, replaces the clipboard, including a copied prompt, with one item per image, each as PNG data and as its file.
+The line under the heading confirms with the number of images copied.
+The receiving app decides which images and which form it takes.
+To copy a single image, use Copy image in its row's … menu.
 
-Clear deletes the note, the annotations and the session folder with all its images.
-Clear only after the agent has read the images, because the prompt points at those files.
+Clear session, next to Copy prompt and in the menu bar menu, deletes the note, the annotations and the session folder with all its images.
+Before it does, Luneta says what it will delete and asks.
+Quitting deletes the same, so Luneta asks before quitting too.
+Clear or quit only after the agent has read the images, because the prompt points at those files.
 
 ## Privacy
 
@@ -49,14 +56,16 @@ Luneta makes no network calls, sends no analytics and has no auto-update.
 The app runs in the macOS App Sandbox without the network entitlement, so macOS itself refuses any outgoing connection.
 Images are written only to a session folder inside the app's temporary directory, `~/Library/Containers/dev.luneta.Luneta/Data/tmp/Luneta/`.
 Clear and quitting the app delete that folder, and launching the app deletes anything a crash left behind.
-Captures leave out Luneta's own windows, so the panel and the selection overlay never appear in an image.
+Captures leave out only the selection overlay, so Luneta's panel appears in an image like any other window.
 
 ## Permissions
 
 Capturing a region needs the Screen Recording permission.
 The first time annotation mode starts, macOS asks for it.
-If it was denied, open System Settings, then Privacy & Security, then Screen & System Audio Recording, and turn on Luneta.
-macOS applies the permission only after Luneta restarts, so after you grant it, choose Quit and Reopen in the panel.
+If it is missing, the panel shows a Screen access page with Open Settings and Quit and reopen.
+Open Settings goes to Privacy & Security, Screen & System Audio Recording, where you turn on Luneta.
+macOS applies the permission only after Luneta restarts, so after you grant it, choose Quit and reopen.
+Copy prompt, Copy images and Clear session stay available on that page, and Return to the session goes back to the note and annotations.
 `scripts/build-app.sh` signs with the first Apple Development certificate in your keychain, and the permission then survives rebuilds.
 To get one, sign in with your Apple ID in Xcode, Settings, Accounts, and choose Manage Certificates.
 Without one, the script signs ad hoc, and macOS ties the permission to that exact binary: after each rebuild, grant it again.
@@ -66,19 +75,24 @@ If macOS refuses the shortcut, the panel says so, and the Annotate screen button
 
 ## Build and run
 
-Requirements: macOS 15 or later and Xcode with Swift 6.
+Requirements: macOS 15 or later and Xcode 26 or later, which has Swift 6 and the `actool` that compiles `Luneta.icon`.
 
 ```sh
 scripts/build-app.sh   # builds and signs build/Luneta.app
 open build/Luneta.app
-swift test             # unit tests: prompt builder, session model, comment field placement
+swift test             # unit tests: prompt builder, session model, comment card, clipboard contents
 ```
+
+Luneta runs as one copy at a time, because copies share one image folder and the Control-Option-A shortcut.
+If another copy is open, for example an older build, a new copy names where the other runs from and quits.
 
 ## Layout
 
 - `Sources/LunetaCore`: the session model (note, annotations, session folder) and the prompt builder, with no UI code.
-- `Sources/Luneta`: the app: panel, menu bar item, global shortcut, selection overlay and screen capture.
-- `Resources`: the app's `Info.plist` and sandbox entitlements.
+- `Sources/Luneta`: the app: panel, menu bar item, global shortcut, selection overlay, comment card and screen capture.
+  `Theme.swift` holds the Observatory colours, the heading font and the shared controls.
+- `Resources`: the app's `Info.plist`, sandbox entitlements and `Luneta.icon`, the layered app icon made for Icon Composer.
+  `scripts/build-app.sh` compiles it with `actool` into `Assets.car`, plus a `Luneta.icns` fallback for macOS 15.
 
 ## Not yet built
 
