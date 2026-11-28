@@ -1,0 +1,23 @@
+name: Feature request
+description: Suggest a change or a new feature for Luneta.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. Do not attach screenshots of private content.
+        Luneta keeps all data on the Mac, so a feature that needs the network must say why.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What are you trying to do, and what stops you today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: What should Luneta do?
+    validations:
+      required: true

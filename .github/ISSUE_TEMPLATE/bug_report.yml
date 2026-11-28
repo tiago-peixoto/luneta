@@ -1,0 +1,51 @@
+name: Bug report
+description: Report something in Luneta that does not work as described.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. Do not attach screenshots of private content.
+        To report a vulnerability, use the security policy instead.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What did you do, what did you expect, and what did Luneta do instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Press Control-Option-A
+        2. Drag a box over ...
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: luneta-version
+    attributes:
+      label: Luneta version
+      description: In Finder, select Luneta.app and choose File > Get Info.
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: macos-version
+    attributes:
+      label: macOS version
+      description: Choose Apple menu > About This Mac.
+      placeholder: "macOS 26.1"
+    validations:
+      required: true
+  - type: dropdown
+    id: chip
+    attributes:
+      label: Mac chip
+      options:
+        - Apple silicon
+        - Intel
+    validations:
+      required: true
