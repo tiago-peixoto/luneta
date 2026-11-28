@@ -24,9 +24,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
             NSApp.terminate(nil)
             return
         }
-        // Files from a session that ended in a crash would otherwise stay on disk.
-        try? FileManager.default.removeItem(at: AppModel.sessionsRoot)
-
         NSApp.mainMenu = Self.makeMainMenu()
         panel = makePanel()
         hotKey = HotKey { [weak self] in self?.toggleAnnotating() }
@@ -37,6 +34,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         statusItem = makeStatusItem()
         model.onAnnotatingChange = { [weak self] annotating in self?.annotatingChanged(annotating) }
         showPanel()
+        model.openImageFolder()
     }
 
     /// Another running app with `bundleID`, never this process.

@@ -5,14 +5,14 @@ import Observation
 @MainActor
 @Observable
 final class AppModel {
-    static let sessionsRoot = FileManager.default.temporaryDirectory.appendingPathComponent("Luneta", isDirectory: true)
+    static let folderBookmarkKey = "imageFolderBookmark"
 
     enum CopyFeedback: Equatable {
         case prompt
         case images(Int)
     }
 
-    let session = Session(root: AppModel.sessionsRoot)
+    let session = Session()
     private(set) var isAnnotating = false
     /// A problem the user should know about, shown until the next action replaces it.
     var status: String?
@@ -34,6 +34,11 @@ final class AppModel {
     /// The capture of the current selection, saved only when its comment is committed.
     @ObservationIgnored private var pendingCapture: Task<(png: Data, size: Annotation.ImageSize, sources: [Annotation.Source]), Error>?
     @ObservationIgnored private var feedbackReset: Task<Void, Never>?
+    /// Folders the person chose, the current one last. Access to a replaced folder is held until Clear,
+    /// which deletes the session's images there.
+    @ObservationIgnored private var chosenFolders: [URL] = []
+    /// The open panel is up, so the shortcut or the menu must not open a second one.
+    @ObservationIgnored private var isChoosingFolder = false
 
     func toggleAnnotating() {
         if isAnnotating {
@@ -41,6 +46,8 @@ final class AppModel {
             pendingCapture?.cancel()
             pendingCapture = nil
             isAnnotating = false
+        } else if session.folder == nil && !chooseImageFolder() {
+            status = Self.noFolderStatus
         } else if CGPreflightScreenCaptureAccess() || CGRequestScreenCaptureAccess() {
             needsScreenPermission = false
             status = nil
@@ -76,14 +83,108 @@ final class AppModel {
         stopAnnotating()
         Task {
             do {
-                let image = try await capture.value
-                let annotation = try session.addAnnotation(png: image.png, comment: comment, sources: image.sources, imageSize: image.size)
-                status = nil
-                lastAdded = annotation.id
+                save(try await capture.value, comment: comment)
             } catch {
                 status = "Capture failed: \(error.localizedDescription)"
             }
         }
+    }
+
+    /// Asks for another folder while saving fails, so a capture is lost only when the person discards it.
+    private func save(_ image: (png: Data, size: Annotation.ImageSize, sources: [Annotation.Source]), comment: String) {
+        while true {
+            do {
+                let annotation = try session.addAnnotation(png: image.png, comment: comment, sources: image.sources, imageSize: image.size)
+                status = nil
+                lastAdded = annotation.id
+                return
+            } catch {
+                let alert = NSAlert()
+                alert.messageText = "Luneta could not save this capture"
+                alert.informativeText = "\(error.localizedDescription) Choose a folder to save it in, or discard it."
+                alert.addButton(withTitle: "Choose Folder…")
+                alert.addButton(withTitle: "Discard Capture").hasDestructiveAction = true
+                NSApp.activate()
+                guard alert.runModal() == .alertFirstButtonReturn else {
+                    status = "The capture was discarded."
+                    return
+                }
+                chooseImageFolder()
+            }
+        }
+    }
+
+    /// Opens the folder chosen at an earlier launch, or asks for one when there is none or it is gone.
+    func openImageFolder() {
+        var problem: String?
+        if let bookmark = UserDefaults.standard.data(forKey: Self.folderBookmarkKey) {
+            do {
+                let (folder, refreshed) = try ImageFolder.resolve(bookmark)
+                try use(folder, bookmark: refreshed)
+            } catch {
+                problem = "Luneta can no longer reach the folder you chose for captures. It may have been deleted, "
+                    + "or be on a disk that is not connected."
+            }
+        }
+        if session.folder == nil && !chooseImageFolder(problem: problem) {
+            status = Self.noFolderStatus
+        }
+        // At launch, before this run saved anything, so every session folder there is left from a crash.
+        if let images = session.folder?.deletingLastPathComponent() {
+            do { try Session.removeLeftovers(in: images) } catch {
+                status = "Could not delete images left from an earlier session: \(error.localizedDescription)"
+            }
+        }
+    }
+
+    /// Shows the open panel until the person picks a folder Luneta can write in, or cancels.
+    @discardableResult
+    func chooseImageFolder(problem: String? = nil) -> Bool {
+        guard !isChoosingFolder else { return false }
+        isChoosingFolder = true
+        defer { isChoosingFolder = false }
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.canCreateDirectories = true
+        panel.prompt = "Use This Folder"
+        panel.directoryURL = Self.homeFolder
+        var problem = problem
+        while true {
+            panel.message = [problem, Self.folderAdvice].compactMap(\.self).joined(separator: "\n")
+            NSApp.activate()
+            guard panel.runModal() == .OK, let chosen = panel.url else { return false }
+            do {
+                try use(chosen, bookmark: ImageFolder.bookmark(for: chosen))
+                if status == Self.noFolderStatus { status = nil }
+                return true
+            } catch {
+                chosen.stopAccessingSecurityScopedResource()
+                problem = "Luneta cannot save captures in \(chosen.path): \(error.localizedDescription)"
+            }
+        }
+    }
+
+    /// Sends later captures to Luneta's subfolder in `folder`, and stores `bookmark` when there is a new one.
+    private func use(_ folder: URL, bookmark: Data?) throws {
+        let images = try ImageFolder.imagesFolder(in: folder)
+        if let bookmark { UserDefaults.standard.set(bookmark, forKey: Self.folderBookmarkKey) }
+        chosenFolders.append(folder)
+        session.setRoot(images)
+    }
+
+    static let noFolderStatus = "Choose a folder for captures to annotate."
+
+    static let folderAdvice = """
+        Luneta saves captures in a folder named \(ImageFolder.subfolderName) inside the folder you choose. \
+        Coding agents and other apps can read them there until Luneta deletes them on Clear, quit or the next launch.
+        Choose a folder outside Desktop and Documents that iCloud Drive, Dropbox or a backup tool does not sync, \
+        or that tool uploads your captures.
+        """
+
+    /// Inside the sandbox, `homeDirectoryForCurrentUser` is the app's container, not the person's home folder.
+    static var homeFolder: URL? {
+        getpwuid(getuid()).map { URL(fileURLWithPath: String(cString: $0.pointee.pw_dir), isDirectory: true) }
     }
 
     func remove(_ id: UUID) {
@@ -93,11 +194,13 @@ final class AppModel {
     func clear() {
         do {
             try session.clear()
+            chosenFolders.dropLast().forEach { $0.stopAccessingSecurityScopedResource() }
+            chosenFolders = Array(chosenFolders.suffix(1))
             status = nil
             feedbackReset?.cancel()
             copyFeedback = nil
         } catch {
-            status = "Could not delete \(session.folder.path): \(error.localizedDescription)"
+            status = "Could not delete the session's images: \(error.localizedDescription)"
         }
     }
 

@@ -48,11 +48,14 @@ A value Luneta could not read, such as a window with no title, leaves out its li
 Its button confirms with "Copied · text only".
 It carries no images, because with images beside it a rich text field pastes only the images and drops the prompt.
 The image paths are for agents that can read files on this Mac, such as a coding agent in a terminal.
-The images live in Luneta's container folder, which macOS protects.
-When another app, for example Terminal, iTerm or VS Code, or an agent running in it, first reads one of these images, macOS asks whether that app may access data from other apps.
-You allow each reading app once, and after that macOS does not ask that app again.
-An unattended or headless agent cannot answer the prompt, so it cannot read the images until you have allowed its host app.
-Saving images to a folder you choose is not built yet.
+At first launch, Luneta asks for a folder for its images.
+It saves them in a folder named `Luneta` that it creates inside the folder you choose, where an agent in a terminal can read them.
+Choose a folder outside Desktop and Documents, because macOS may ask before an agent reads files there.
+Also avoid a folder that iCloud Drive, Dropbox or a backup tool syncs, because that tool would upload your images.
+Luneta remembers the folder across launches.
+If you cancel, Luneta asks again when you start annotating.
+If the folder is later deleted, or is on a disk that is not connected, Luneta says so and asks for a folder again.
+A capture Luneta could not save waits until you choose a folder or discard it.
 Copy images, in the panel's … menu and the menu bar menu, replaces the clipboard, including a copied prompt, with one item per image, each as PNG data and as its file.
 The line under the heading confirms with the number of images copied.
 The receiving app decides which images and which form it takes.
@@ -65,11 +68,15 @@ Clear or quit only after the agent has read the images, because the prompt point
 
 ## Privacy
 
-All data stays on this Mac.
+Luneta never sends your screenshots, notes or comments anywhere.
 Luneta makes no network calls, sends no analytics and has no auto-update.
 The app runs in the macOS App Sandbox without the network entitlement, so macOS itself refuses any outgoing connection.
-Images are written only to a session folder inside the app's temporary directory, `~/Library/Containers/dev.luneta.Luneta/Data/tmp/Luneta/`.
-Clear and quitting the app delete that folder, and launching the app deletes anything a crash left behind.
+Outside its own container, the sandbox lets it write only in the folder you choose.
+Images are written only to session folders inside the `Luneta` folder that Luneta creates there.
+Clear and quitting the app delete the session folder, and launching the app deletes session folders a crash left behind.
+Luneta never deletes anything else in the folder you chose.
+Until Luneta deletes them, coding agents and other apps on this Mac can read the images.
+If you choose a folder that iCloud Drive, Dropbox or a backup tool syncs, that tool uploads your images.
 Captures leave out only the selection overlay, so Luneta's panel appears in an image like any other window.
 
 ## Permissions
@@ -94,7 +101,7 @@ Requirements: macOS 15 or later and Xcode 26 or later, which has Swift 6 and the
 ```sh
 scripts/build-app.sh   # builds and signs build/Luneta.app
 open build/Luneta.app
-swift test             # unit tests: prompt builder, session model, comment card, clipboard contents
+swift test             # unit tests: prompt builder, session model, image folder, comment card, clipboard contents
 ```
 
 Luneta runs as one copy at a time, because copies share one image folder and the Control-Option-A shortcut.
@@ -102,7 +109,7 @@ If another copy is open, for example an older build, a new copy names where the 
 
 ## Layout
 
-- `Sources/LunetaCore`: the session model (note, annotations, session folder) and the prompt builder, with no UI code.
+- `Sources/LunetaCore`: the session model (note, annotations, session folder), the bookmark of the chosen image folder and the prompt builder, with no UI code.
 - `Sources/Luneta`: the app: panel, menu bar item, global shortcut, selection overlay, comment card and screen capture.
   `Theme.swift` holds the Observatory colours, the heading font and the shared controls.
 - `Resources`: the app's `Info.plist`, sandbox entitlements and `Luneta.icon`, the layered app icon made for Icon Composer.

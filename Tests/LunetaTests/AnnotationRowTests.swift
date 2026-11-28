@@ -9,6 +9,9 @@ import Testing
 struct AnnotationRowTests {
     @Test(arguments: [false, true]) func emptyingTheSessionWhileEditingACommentDoesNotCrash(clearing: Bool) throws {
         let model = AppModel()
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        model.session.setRoot(root)
         let annotation = try model.session.addAnnotation(png: Data([0x89]), comment: "First")
         defer { try? model.session.clear() }
         let view = NSHostingView(rootView: PanelView(model: model))

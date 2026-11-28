@@ -56,18 +56,31 @@ public struct Annotation: Identifiable, Equatable, Sendable {
 }
 
 /// One prompt being composed: the overall note plus ordered screen annotations.
-/// Images live only in `folder`, which `clear()` deletes.
+/// Images live only in session folders this session named, which `clear()` deletes.
 @MainActor
 @Observable
 public final class Session {
+    public struct NoFolder: LocalizedError {
+        public var errorDescription: String? { "No folder is chosen for images." }
+    }
+
     public var note = ""
     public var annotations: [Annotation] = []
-    public private(set) var folder: URL
+    /// Where the next capture goes; nil until a root is set.
+    public private(set) var folder: URL?
 
-    private let root: URL
+    private var root: URL?
+    /// Folders of earlier roots, which may still hold this session's images.
+    private var earlierFolders: [URL] = []
     private var captureCount = 0
 
-    public init(root: URL) {
+    public init(root: URL? = nil) {
+        if let root { setRoot(root) }
+    }
+
+    /// Later captures go to a new session folder in `root`; images already saved stay where they are until `clear()`.
+    public func setRoot(_ root: URL) {
+        if let folder { earlierFolders.append(folder) }
         self.root = root
         folder = Self.newFolder(in: root)
     }
@@ -76,6 +89,7 @@ public final class Session {
     public func addAnnotation(
         png: Data, comment: String = "", sources: [Annotation.Source] = [], imageSize: Annotation.ImageSize? = nil
     ) throws -> Annotation {
+        guard let folder else { throw NoFolder() }
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         // Never reuse a number, so a removed capture's file name cannot point at a newer image.
         captureCount += 1
@@ -107,13 +121,30 @@ public final class Session {
     /// Deletes every file of this session and starts an empty one.
     /// The state is reset only after the folder is gone, so a failed delete stays visible.
     public func clear() throws {
-        if FileManager.default.fileExists(atPath: folder.path) {
+        // Luneta moved on from an earlier root because it could not write there, so it may not be able to delete there either,
+        // and a failure must not leave the session impossible to clear.
+        for folder in earlierFolders { try? FileManager.default.removeItem(at: folder) }
+        if let folder, FileManager.default.fileExists(atPath: folder.path) {
             try FileManager.default.removeItem(at: folder)
         }
         note = ""
         annotations = []
         captureCount = 0
-        folder = Self.newFolder(in: root)
+        earlierFolders = []
+        folder = root.map(Self.newFolder)
+    }
+
+    /// Deletes session folders a run that ended in a crash left in `root`, and nothing else there:
+    /// `root` is inside a folder the person chose, which may hold their own files.
+    public static func removeLeftovers(in root: URL) throws {
+        let entries = (try? FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)) ?? []
+        for entry in entries where isSessionFolderName(entry.lastPathComponent) {
+            try FileManager.default.removeItem(at: entry)
+        }
+    }
+
+    static func isSessionFolderName(_ name: String) -> Bool {
+        name.hasPrefix(prefix) && UUID(uuidString: String(name.dropFirst(prefix.count))) != nil
     }
 
     public var prompt: String {
@@ -136,7 +167,9 @@ public final class Session {
         }
     }
 
+    private static let prefix = "session-"
+
     private static func newFolder(in root: URL) -> URL {
-        root.appendingPathComponent("session-\(UUID().uuidString)", isDirectory: true)
+        root.appendingPathComponent(prefix + UUID().uuidString, isDirectory: true)
     }
 }
