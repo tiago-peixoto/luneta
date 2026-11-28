@@ -121,7 +121,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
             ("Minimize", #selector(NSWindow.performMiniaturize(_:)), "m", .command),
             ("Close", #selector(NSWindow.performClose(_:)), "w", .command),
         ])
-        NSApp.windowsMenu = window.submenu
+        NSApplication.shared.windowsMenu = window.submenu
         main.addItem(window)
         return main
     }
