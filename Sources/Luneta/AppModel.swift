@@ -61,7 +61,8 @@ final class AppModel {
     // Captured as soon as the marquee is drawn, so the image shows the screen as it was selected.
     private func capture(_ rect: CGRect, on screen: NSScreen) {
         pendingCapture?.cancel()
-        pendingCapture = Task { try await ScreenCapture.png(of: rect, on: screen) }
+        let overlayWindows = overlay.windowIDs
+        pendingCapture = Task { try await ScreenCapture.png(of: rect, on: screen, hiding: overlayWindows) }
     }
 
     private func commit(_ comment: String) {

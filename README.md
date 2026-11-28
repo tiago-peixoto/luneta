@@ -56,7 +56,7 @@ Luneta makes no network calls, sends no analytics and has no auto-update.
 The app runs in the macOS App Sandbox without the network entitlement, so macOS itself refuses any outgoing connection.
 Images are written only to a session folder inside the app's temporary directory, `~/Library/Containers/dev.luneta.Luneta/Data/tmp/Luneta/`.
 Clear and quitting the app delete that folder, and launching the app deletes anything a crash left behind.
-Captures leave out Luneta's own windows, so the panel and the selection overlay never appear in an image.
+Captures leave out only the selection overlay, so Luneta's panel appears in an image like any other window.
 
 ## Permissions
 

@@ -47,6 +47,9 @@ final class SelectionOverlay {
         }
     }
 
+    /// The overlay's windows, as the window server numbers them, so captures can leave them out.
+    var windowIDs: [CGWindowID] { windows.map { CGWindowID($0.windowNumber) } }
+
     func hide() {
         windows.forEach { $0.orderOut(nil) }
         windows = []
