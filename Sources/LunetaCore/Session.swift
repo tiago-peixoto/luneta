@@ -5,6 +5,54 @@ public struct Annotation: Identifiable, Equatable, Sendable {
     public let id: UUID
     public let imageURL: URL
     public var comment: String
+    /// The windows under the marquee when it was captured. The user can remove them before copying.
+    public var sources: [Source] = []
+    public var imageSize: ImageSize?
+
+    /// One window under the marquee, as recorded from the screen.
+    public struct Source: Equatable, Sendable {
+        public let app: String
+        public let window: String?
+
+        /// Nil when the app name is empty: a source line must never print an empty value.
+        public init?(app: String, window: String?) {
+            guard let app = Self.clean(app) else { return nil }
+            self.app = app
+            self.window = window.flatMap(Self.clean)
+        }
+
+        // A web page chooses its own title, so a line break in it must not start a new prompt line.
+        private static func clean(_ value: String) -> String? {
+            let flat = value.unicodeScalars.map { CharacterSet.newlines.contains($0) || CharacterSet.controlCharacters.contains($0) ? " " : String($0) }.joined()
+            let trimmed = String(flat.trimmingCharacters(in: .whitespaces).prefix(200))
+            return trimmed.isEmpty ? nil : trimmed
+        }
+    }
+
+    public struct ImageSize: Equatable, Sendable {
+        public let width: Int
+        public let height: Int
+        public let pixelsPerPoint: Double
+
+        public init(width: Int, height: Int, pixelsPerPoint: Double) {
+            self.width = width
+            self.height = height
+            self.pixelsPerPoint = pixelsPerPoint
+        }
+    }
+
+    public init(id: UUID, imageURL: URL, comment: String, sources: [Source] = [], imageSize: ImageSize? = nil) {
+        self.id = id
+        self.imageURL = imageURL
+        self.comment = comment
+        self.sources = sources
+        self.imageSize = imageSize
+    }
+
+    /// The panel's line under the comment: exactly the app and window values the prompt sends.
+    public var caption: String? {
+        sources.isEmpty ? nil : sources.map { [$0.app, $0.window].compactMap { $0 }.joined(separator: " · ") }.joined(separator: " + ")
+    }
 }
 
 /// One prompt being composed: the overall note plus ordered screen annotations.
@@ -25,13 +73,15 @@ public final class Session {
     }
 
     @discardableResult
-    public func addAnnotation(png: Data, comment: String = "") throws -> Annotation {
+    public func addAnnotation(
+        png: Data, comment: String = "", sources: [Annotation.Source] = [], imageSize: Annotation.ImageSize? = nil
+    ) throws -> Annotation {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         // Never reuse a number, so a removed capture's file name cannot point at a newer image.
         captureCount += 1
         let url = folder.appendingPathComponent("capture-\(captureCount).png")
         try png.write(to: url, options: .atomic)
-        let annotation = Annotation(id: UUID(), imageURL: url, comment: comment)
+        let annotation = Annotation(id: UUID(), imageURL: url, comment: comment, sources: sources, imageSize: imageSize)
         annotations.append(annotation)
         return annotation
     }
@@ -40,6 +90,12 @@ public final class Session {
         guard let index = annotations.firstIndex(where: { $0.id == id }) else { return }
         let removed = annotations.remove(at: index)
         try FileManager.default.removeItem(at: removed.imageURL)
+    }
+
+    /// Drops the app and window lines of one annotation, so its prompt carries no screen text.
+    public func removeSources(of id: UUID) {
+        guard let index = annotations.firstIndex(where: { $0.id == id }) else { return }
+        annotations[index].sources = []
     }
 
     /// Deletes every file of this session and starts an empty one.

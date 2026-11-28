@@ -84,7 +84,7 @@ struct PanelView: View {
             .buttonStyle(PanelButtonStyle(kind: .primary, shortcut: promptLabel == "Copy prompt" ? "⇧⌘C" : nil))
             .keyboardShortcut("c", modifiers: [.command, .shift])
             .disabled(!model.canCopyPrompt)
-            .help("Copies the note and comments as text, with the file path of each image. The images themselves are not copied.")
+            .help("Copies the note and comments as text, with the file path of each image and the app and window named in its caption. The images themselves are not copied.")
 
             Button("Clear session…", action: model.requestClear)
                 .buttonStyle(PanelButtonStyle(kind: .text))
@@ -264,27 +264,35 @@ private struct AnnotationRow: View {
             .frame(width: 56, height: 32)
             .clipShape(.rect(cornerRadius: 4))
             .accessibilityLabel("Screenshot \(number)")
-            TextField("", text: $annotation.comment, axis: .vertical)
-                .textFieldStyle(.plain)
-                .font(.system(size: 12))
-                .lineLimit(editing ? 1...8 : 1...2)
-                .foregroundStyle(Color.ink)
-                .focused($editing)
-                .accessibilityLabel("Comment \(number)")
-                .background(alignment: .leading) {
-                    // macOS 26 ignores the prompt colour, so draw it with the panel's muted ink.
-                    if annotation.comment.isEmpty {
-                        Text("Add a comment")
-                            .font(.system(size: 12)).foregroundStyle(Color.muted)
-                            .allowsHitTesting(false).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 0) {
+                TextField("", text: $annotation.comment, axis: .vertical)
+                    .textFieldStyle(.plain)
+                    .font(.system(size: 12))
+                    .lineLimit(editing ? 1...8 : 1...2)
+                    .foregroundStyle(Color.ink)
+                    .focused($editing)
+                    .accessibilityLabel("Comment \(number)")
+                    .background(alignment: .leading) {
+                        // macOS 26 ignores the prompt colour, so draw it with the panel's muted ink.
+                        if annotation.comment.isEmpty {
+                            Text("Add a comment")
+                                .font(.system(size: 12)).foregroundStyle(Color.muted)
+                                .allowsHitTesting(false).accessibilityHidden(true)
+                        }
                     }
+                    .padding(.leading, 12)
+                    .frame(minHeight: 28)
+                    .padding(.vertical, 4)
+                    .padding(.trailing, 8)
+                    .contentShape(.rect)
+                    .onTapGesture { editing = true }
+                if let caption = annotation.caption {
+                    SourceCaption(text: caption, number: number) { model.session.removeSources(of: annotation.id) }
+                        .padding(.leading, 12)
+                        .padding(.trailing, 8)
+                        .padding(.bottom, 6)
                 }
-                .padding(.leading, 12)
-                .frame(minHeight: 28)
-                .padding(.vertical, 4)
-                .padding(.trailing, 8)
-                .contentShape(.rect)
-                .onTapGesture { editing = true }
+            }
             Menu {
                 Button("Copy image") { model.copyImages([annotation]) }
                 Divider()
@@ -306,6 +314,32 @@ private struct AnnotationRow: View {
                 .strokeBorder(editing ? Color.brass : Color.border, lineWidth: editing ? 2 : 1)
         }
         .task(id: annotation.imageURL) { thumbnail = NSImage(contentsOf: annotation.imageURL) }
+    }
+}
+
+/// The app and window recorded under a marquee, exactly as Copy prompt sends them, with a control to leave them out.
+private struct SourceCaption: View {
+    let text: String
+    let number: Int
+    let remove: () -> Void
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Text(text)
+                .font(.system(size: 11)).foregroundStyle(Color.muted)
+                .lineLimit(1).truncationMode(.middle)
+                .help(text)
+                .accessibilityLabel("Source \(number): \(text)")
+            Button(action: remove) {
+                Image(systemName: "xmark")
+                    .font(.system(size: 8, weight: .semibold)).foregroundStyle(Color.muted)
+                    .frame(width: 16, height: 16)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .help("Leaves the app and window name out of the copied prompt.")
+            .accessibilityLabel("Remove source from annotation \(number)")
+        }
     }
 }
 
