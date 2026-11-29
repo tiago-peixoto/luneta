@@ -32,7 +32,7 @@ final class AppModel {
         onCancel: { [weak self] in self?.stopAnnotating() }
     )
     /// The capture of the current selection, saved only when its comment is committed.
-    @ObservationIgnored private var pendingCapture: Task<Data, Error>?
+    @ObservationIgnored private var pendingCapture: Task<(png: Data, size: Annotation.ImageSize, sources: [Annotation.Source]), Error>?
     @ObservationIgnored private var feedbackReset: Task<Void, Never>?
 
     func toggleAnnotating() {
@@ -62,7 +62,12 @@ final class AppModel {
     private func capture(_ rect: CGRect, on screen: NSScreen) {
         pendingCapture?.cancel()
         let overlayWindows = overlay.windowIDs
-        pendingCapture = Task { try await ScreenCapture.png(of: rect, on: screen, hiding: overlayWindows) }
+        // Read now, not in the task, so the windows match the instant the marquee was drawn.
+        let sources = ScreenCapture.sources(of: rect, hiding: overlayWindows)
+        pendingCapture = Task {
+            let image = try await ScreenCapture.png(of: rect, on: screen, hiding: overlayWindows)
+            return (image.png, image.size, sources)
+        }
     }
 
     private func commit(_ comment: String) {
@@ -71,7 +76,8 @@ final class AppModel {
         stopAnnotating()
         Task {
             do {
-                let annotation = try session.addAnnotation(png: try await capture.value, comment: comment)
+                let image = try await capture.value
+                let annotation = try session.addAnnotation(png: image.png, comment: comment, sources: image.sources, imageSize: image.size)
                 status = nil
                 lastAdded = annotation.id
             } catch {

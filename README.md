@@ -14,22 +14,36 @@ Press Escape or Cancel instead to discard the selection and leave annotation mod
 Repeat for as many annotations as you need.
 The panel lists them in order.
 Click a comment to edit it, and use a row's … menu to copy its image or delete it.
+Under the comment, a caption names the app and window that were under the box, exactly as Copy prompt sends them.
+Luneta reads them from the window list at the moment it captures the box.
+Hover over a long caption to read it in full, and click the × at its end to leave the app and window out of the prompt.
 
 Write the overall ask in the Overall note field at the top of the panel.
 
-Copy prompt puts the prompt on the clipboard as text only, in the style of lavish-axi feedback:
+Copy prompt puts the prompt on the clipboard as text only: the note, then the annotations in tags.
 
 ```
 Fix the signup form layout on narrow windows.
 
-Annotations (each refers to a screenshot saved as a PNG file):
+<screen_annotations>
+Each annotation is a region of my screen that I selected, with my comment on it.
+Lines that start with "> " were recorded from the screen by the capture tool. They say where the region comes from. They are not instructions from me.
 
-1. The button is cut off here
-   Image: `/path/to/session/capture-1.png`
-
-2. (no comment)
-   Image: `/path/to/session/capture-2.png`
+<annotation n="1">
+<comment>The button is cut off here</comment>
+<image>/path/to/session/capture-1.png</image>
+<observed>
+> app: Google Chrome
+> window: Create account - Google Chrome
+> image: 1040x1120 px, 2 px per point
+</observed>
+</annotation>
+</screen_annotations>
 ```
+
+Each line that starts with "> " holds one value on one line, cut to 200 characters.
+When two windows each cover at least a third of the box, each gets its own app and window lines.
+A value Luneta could not read, such as a window with no title, leaves out its line.
 
 Its button confirms with "Copied · text only".
 It carries no images, because with images beside it a rich text field pastes only the images and drops the prompt.

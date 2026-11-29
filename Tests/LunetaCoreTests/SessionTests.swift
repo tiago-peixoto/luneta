@@ -38,9 +38,35 @@ final class SessionTests {
         session.note = "Overall ask"
         let annotation = try session.addAnnotation(png: png, comment: "Look here")
         #expect(session.prompt.hasPrefix("Overall ask\n\n"))
-        #expect(session.prompt.contains("1. Look here\n   Image: `\(annotation.imageURL.path)`"))
+        #expect(session.prompt.contains("<comment>Look here</comment>\n<image>\(annotation.imageURL.path)</image>"))
         session.annotations[0].comment = "Edited"
-        #expect(session.prompt.contains("1. Edited\n"))
+        #expect(session.prompt.contains("<comment>Edited</comment>"))
+        try session.clear()
+    }
+
+    @Test func removingSourcesKeepsTheRestOfTheAnnotation() throws {
+        let session = Session(root: root)
+        let size = Annotation.ImageSize(width: 800, height: 400, pixelsPerPoint: 2)
+        let annotation = try session.addAnnotation(
+            png: png, comment: "Look here", sources: [Annotation.Source(app: "Dia", window: "Private page")!], imageSize: size
+        )
+        #expect(session.prompt.contains("> app: Dia\n> window: Private page\n"))
+        session.removeSources(of: annotation.id)
+        #expect(session.annotations[0].caption == nil)
+        #expect(session.annotations[0].comment == "Look here")
+        #expect(!session.prompt.contains("Dia") && !session.prompt.contains("Private page"))
+        #expect(session.prompt.contains("<observed>\n> image: 800x400 px, 2 px per point\n</observed>"))
+        try session.clear()
+    }
+
+    @Test func settingACommentOfARemovedAnnotationChangesNothing() throws {
+        let session = Session(root: root)
+        let gone = try session.addAnnotation(png: png, comment: "Gone")
+        let kept = try session.addAnnotation(png: png, comment: "Kept")
+        try session.remove(gone.id)
+        session.setComment("Late edit", of: gone.id)
+        session.setComment("Edited", of: kept.id)
+        #expect(session.annotations.map(\.comment) == ["Edited"])
         try session.clear()
     }
 
