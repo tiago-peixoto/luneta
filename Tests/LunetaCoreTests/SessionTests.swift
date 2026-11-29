@@ -59,6 +59,17 @@ final class SessionTests {
         try session.clear()
     }
 
+    @Test func settingACommentOfARemovedAnnotationChangesNothing() throws {
+        let session = Session(root: root)
+        let gone = try session.addAnnotation(png: png, comment: "Gone")
+        let kept = try session.addAnnotation(png: png, comment: "Kept")
+        try session.remove(gone.id)
+        session.setComment("Late edit", of: gone.id)
+        session.setComment("Edited", of: kept.id)
+        #expect(session.annotations.map(\.comment) == ["Edited"])
+        try session.clear()
+    }
+
     @Test func clearDeletesFolderAndResets() throws {
         let session = Session(root: root)
         session.note = "x"

@@ -52,10 +52,10 @@ struct PanelView: View {
                 ScrollViewReader { proxy in
                     ScrollView {
                         LazyVStack(spacing: 4) {
-                            ForEach(Bindable(model.session).annotations) { $annotation in
+                            ForEach(model.session.annotations) { annotation in
                                 AnnotationRow(
                                     number: (model.session.annotations.firstIndex { $0.id == annotation.id } ?? 0) + 1,
-                                    annotation: $annotation, model: model
+                                    annotation: annotation, model: model
                                 )
                                 .id(annotation.id)
                                 .transition(.opacity)
@@ -242,7 +242,7 @@ private struct Ornament: View {
 
 private struct AnnotationRow: View {
     let number: Int
-    @Binding var annotation: Annotation
+    let annotation: Annotation
     let model: AppModel
     @State private var thumbnail: NSImage?
     @FocusState private var editing: Bool
@@ -265,7 +265,7 @@ private struct AnnotationRow: View {
             .clipShape(.rect(cornerRadius: 4))
             .accessibilityLabel("Screenshot \(number)")
             VStack(alignment: .leading, spacing: 0) {
-                TextField("", text: $annotation.comment, axis: .vertical)
+                TextField("", text: comment, axis: .vertical)
                     .textFieldStyle(.plain)
                     .font(.system(size: 12))
                     .lineLimit(editing ? 1...8 : 1...2)
@@ -314,6 +314,11 @@ private struct AnnotationRow: View {
                 .strokeBorder(editing ? Color.brass : Color.border, lineWidth: editing ? 2 : 1)
         }
         .task(id: annotation.imageURL) { thumbnail = NSImage(contentsOf: annotation.imageURL) }
+    }
+
+    // Bound by id, not by index: a focused field still writes and reads after its annotation is removed.
+    private var comment: Binding<String> {
+        Binding(get: { annotation.comment }, set: { model.session.setComment($0, of: annotation.id) })
     }
 }
 

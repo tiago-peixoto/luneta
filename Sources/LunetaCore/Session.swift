@@ -92,6 +92,12 @@ public final class Session {
         try FileManager.default.removeItem(at: removed.imageURL)
     }
 
+    /// Does nothing when the annotation is gone, so a field that outlives its row cannot write to another one.
+    public func setComment(_ comment: String, of id: UUID) {
+        guard let index = annotations.firstIndex(where: { $0.id == id }) else { return }
+        annotations[index].comment = comment
+    }
+
     /// Drops the app and window lines of one annotation, so its prompt carries no screen text.
     public func removeSources(of id: UUID) {
         guard let index = annotations.firstIndex(where: { $0.id == id }) else { return }
