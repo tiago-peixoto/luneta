@@ -13,6 +13,8 @@ enum About {
 
         If you choose a folder that iCloud Drive, Dropbox or a backup tool syncs, that tool uploads your images. \
         Luneta never uploads them. Choose a folder that is not synced.
+
+        Report a Problem shows you the whole report and sends nothing: your browser opens it on GitHub, or you save it as a file.
         """
 
     /// The text of LICENSE with its line wrapping removed, so the panel wraps it to its own width.

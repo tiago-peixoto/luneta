@@ -20,6 +20,7 @@ struct AboutTests {
         #expect(About.privacy.contains("Luneta never uploads them."))
         #expect(About.privacy.contains("~/Luneta or directly in a folder you choose"))
         #expect(About.privacy.contains("that tool uploads your images"))
+        #expect(About.privacy.contains("Report a Problem shows you the whole report and sends nothing"))
         for claim in ["this Mac", "never leave", "deletes"] {
             #expect(!About.privacy.contains(claim))
         }
