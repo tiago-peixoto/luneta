@@ -31,12 +31,12 @@ jobs:
           mkdir build/dmg
           ditto build/Luneta.app build/dmg/Luneta.app
           ln -s /Applications build/dmg/Applications
-          hdiutil create -volname Luneta -srcfolder build/dmg -format UDZO "build/Luneta-$GITHUB_REF_NAME.dmg"
-          cd build && shasum -a 256 "Luneta-$GITHUB_REF_NAME.dmg" > "Luneta-$GITHUB_REF_NAME.dmg.sha256"
+          hdiutil create -volname Luneta -srcfolder build/dmg -format UDZO build/Luneta.dmg
+          cd build && shasum -a 256 Luneta.dmg > Luneta.dmg.sha256
       # Draft only: the owner reviews and publishes the release by hand.
       - name: Attach both to a draft release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: >
           gh release create "$GITHUB_REF_NAME" --draft --verify-tag --notes ''
-          "build/Luneta-$GITHUB_REF_NAME.dmg" "build/Luneta-$GITHUB_REF_NAME.dmg.sha256"
+          build/Luneta.dmg build/Luneta.dmg.sha256
