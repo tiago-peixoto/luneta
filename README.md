@@ -53,7 +53,7 @@ To use another folder, choose Change folder… in the panel's … menu or the me
 Luneta then saves each session's folder directly inside the folder you choose, and remembers it across launches.
 Choose a folder outside Desktop and Documents, because macOS may ask before an agent reads files there.
 Also avoid a folder that iCloud Drive, Dropbox or a backup tool syncs, because that tool would upload your images.
-If the folder you chose is deleted, or is on a disk that is not connected, Luneta says so and saves in `~/Luneta` until it is back.
+If the folder you chose is deleted, is in the Trash, or is on a disk that is not connected, Luneta says so and saves in `~/Luneta` until it is back.
 A capture Luneta could not save waits until you choose a folder or discard it.
 Copy images, in the panel's … menu and the menu bar menu, replaces the clipboard, including a copied prompt, with one item per image, each as PNG data and as its file.
 The line under the heading confirms with the number of images copied.

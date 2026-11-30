@@ -10,10 +10,11 @@ public enum ImageFolder {
         public let bookmarkFailed: Bool
     }
 
-    /// The folder for this run: the saved choice while it still resolves, otherwise `defaultFolder`, created when missing.
+    /// The folder for this run: the saved choice while it still resolves outside the Trash, otherwise `defaultFolder`, created when missing.
     /// Throws when `defaultFolder` cannot be created.
     public static func openAtLaunch(bookmark: Data?, defaultFolder: URL) throws -> Launch {
-        if let bookmark, let (folder, refreshed) = try? resolve(bookmark) {
+        // A bookmark follows its folder into the Trash, where emptying the Trash would delete the sessions.
+        if let bookmark, let (folder, refreshed) = try? resolve(bookmark), !folder.pathComponents.contains(where: [".Trash", ".Trashes"].contains) {
             return Launch(folder: folder, refreshedBookmark: refreshed, bookmarkFailed: false)
         }
         try FileManager.default.createDirectory(at: defaultFolder, withIntermediateDirectories: true)

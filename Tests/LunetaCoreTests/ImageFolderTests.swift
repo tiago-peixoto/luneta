@@ -62,6 +62,16 @@ final class ImageFolderTests {
         #expect(launch == ImageFolder.Launch(folder: home, refreshedBookmark: nil, bookmarkFailed: true))
     }
 
+    @Test func aBookmarkToAFolderInTheTrashFallsBackToTheDefault() throws {
+        let bookmark = try ImageFolder.bookmark(for: chosen)
+        let trash = parent.appendingPathComponent(".Trash", isDirectory: true)
+        try FileManager.default.createDirectory(at: trash, withIntermediateDirectories: true)
+        try FileManager.default.moveItem(at: chosen, to: trash.appendingPathComponent("Chosen"))
+        #expect(try ImageFolder.resolve(bookmark).folder.pathComponents.contains(".Trash"))
+        let launch = try ImageFolder.openAtLaunch(bookmark: bookmark, defaultFolder: home)
+        #expect(launch == ImageFolder.Launch(folder: home, refreshedBookmark: nil, bookmarkFailed: true))
+    }
+
     @Test func launchThrowsWhenAFileSitsWhereTheDefaultFolderGoes() throws {
         try FileManager.default.createDirectory(at: home.deletingLastPathComponent(), withIntermediateDirectories: true)
         try Data().write(to: home)
