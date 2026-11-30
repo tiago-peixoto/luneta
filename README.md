@@ -188,7 +188,7 @@ If another copy is open, for example an older build or the copy in Applications,
 ## Layout
 
 - `Sources/LunetaCore`: the session model (note, annotations, session folder), the image folder with its bookmark, the prompt builder and the problem report, with no UI code.
-- `Sources/Luneta`: the app: panel, menu bar item, global shortcut, selection overlay, comment card, screen capture and Report a Problem….
+- `Sources/Luneta`: the app: panel, menu bar item, global shortcut, selection overlay, comment card, screen capture, Report a Problem… and About Luneta.
   `Theme.swift` holds the Observatory colours, the heading font and the shared controls.
 - `Resources`: the app's `Info.plist`, sandbox entitlements and `Luneta.icon`, the layered app icon made for Icon Composer.
   `scripts/build-app.sh` compiles it with `actool` into `Assets.car`, plus a `Luneta.icns` fallback for macOS 15.
