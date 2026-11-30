@@ -20,5 +20,7 @@
 	<string>1</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>15.0</string>
+	<key>NSScreenCaptureUsageDescription</key>
+	<string>Luneta captures the screen regions you select so you can annotate them. Luneta never uploads them.</string>
 </dict>
 </plist>
