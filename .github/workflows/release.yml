@@ -38,5 +38,5 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: >
-          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --generate-notes
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --notes ''
           "build/Luneta-$GITHUB_REF_NAME.dmg" "build/Luneta-$GITHUB_REF_NAME.dmg.sha256"
