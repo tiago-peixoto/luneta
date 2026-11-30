@@ -1,0 +1,205 @@
+/* The Observatory palette from Sources/Luneta/Theme.swift, light and dark. */
+:root {
+  color-scheme: light dark;
+  --canvas: #EEF1F5;
+  --surface: #FAFCFF;
+  --ink: #17243B;
+  --muted: #58667C;
+  --border: #CDD6E4;
+  --brass: #776037;
+  --wash: #E4EAF4;
+  /* New York, the system serif the app uses for headings. */
+  --serif: ui-serif, "New York", Georgia, serif;
+  --sans: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --canvas: #0B1730;
+    --surface: #152540;
+    --ink: #F0EAD8;
+    --muted: #A9B5CC;
+    --border: #354866;
+    --brass: #D4BB85;
+    --wash: #273A57;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font: 16px/1.55 var(--sans);
+}
+
+.page {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+a { color: var(--brass); text-underline-offset: 3px; }
+
+h1, h2, h3 {
+  font-family: var(--serif);
+  font-weight: 500;
+  line-height: 1.2;
+  margin: 0;
+}
+
+h1 { font-size: 40px; letter-spacing: -0.01em; }
+h2 { font-size: 26px; margin-top: 56px; }
+h3 { font-size: 19px; margin-top: 32px; }
+
+p, ol, ul { margin: 16px 0 0; }
+ol, ul { padding-left: 24px; }
+li + li { margin-top: 8px; }
+
+code, pre { font-family: var(--mono); font-size: 14px; }
+code { overflow-wrap: anywhere; }
+
+pre {
+  margin: 16px 0 0;
+  padding: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  line-height: 1.5;
+  /* Wrap instead of scrolling, so a long line never widens the page on a phone. */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Header and navigation */
+
+.site-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding: 24px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink);
+  text-decoration: none;
+  font: 500 22px/1 var(--serif);
+}
+
+.brand img { width: 32px; height: 32px; display: block; }
+
+.site-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  font-size: 15px;
+}
+
+.site-nav a { color: var(--muted); text-decoration: none; }
+.site-nav a:hover, .site-nav a[aria-current="page"] { color: var(--ink); }
+.site-nav a[aria-current="page"] { text-decoration: underline; text-decoration-color: var(--brass); }
+
+main { padding: 56px 0 72px; }
+
+.lede { font-size: 19px; color: var(--muted); margin-top: 16px; }
+.muted { color: var(--muted); }
+
+/* The warning that stands before every download link */
+
+.notice {
+  margin-top: 32px;
+  padding: 24px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--brass);
+  border-radius: 8px;
+}
+
+.notice h2, .notice h3 { margin-top: 0; font-size: 21px; }
+
+.download { margin-top: 24px; }
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 8px;
+  background: var(--brass);
+  color: var(--canvas);
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.button:hover { opacity: 0.9; }
+.button:active { opacity: 0.8; }
+
+.meta { font-size: 14px; color: var(--muted); margin-top: 12px; }
+
+/* Cards */
+
+.cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-top: 56px;
+}
+
+.card {
+  padding: 24px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.card h2 { margin-top: 0; font-size: 21px; }
+.card p { color: var(--muted); }
+
+.label {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--wash);
+  color: var(--muted);
+  font: 600 13px/1.5 var(--sans);
+  vertical-align: middle;
+}
+
+/* Footer */
+
+.site-footer {
+  padding: 24px 0 40px;
+  border-top: 1px solid var(--border);
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.site-footer a { color: var(--muted); white-space: nowrap; }
+
+@media (max-width: 600px) {
+  .page { padding: 0 20px; }
+  /* All five links fit on one row at 390 points only with the narrower gap. */
+  .site-nav { gap: 4px 16px; }
+  h1 { font-size: 32px; }
+  h2 { font-size: 23px; margin-top: 48px; }
+  main { padding: 40px 0 56px; }
+  .lede { font-size: 18px; }
+  .notice, .card { padding: 20px; }
+  .cards { grid-template-columns: 1fr; margin-top: 48px; }
+  .button { width: 100%; }
+}
+
+.site-footer p { margin: 0; }

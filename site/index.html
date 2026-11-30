@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Luneta: point at your screen, tell your agent</title>
+<meta name="description" content="Luneta is a small Mac app that turns regions of your screen into one prompt for a coding agent. Luneta never sends anything.">
+<link rel="icon" href="mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="page">
+<header class="site-header">
+<a class="brand" href="./" aria-current="page"><img src="mark.svg" alt="" width="32" height="32">Luneta</a>
+<nav class="site-nav" aria-label="Main">
+<a href="install.html">Install</a>
+<a href="privacy.html">Privacy</a>
+<a href="release-notes.html">Release notes</a>
+<a href="support.html">Support</a>
+<a href="https://github.com/tiago-peixoto/luneta">Code</a>
+</nav>
+</header>
+
+<main>
+<h1>Point at your screen. Tell your agent.</h1>
+<p class="lede">Luneta is a small Mac app that turns regions of your screen into one prompt for a coding agent. Drag a box, type a comment, and paste one prompt.</p>
+
+<ol>
+<li>Press Control-Option-A and drag a box over any part of any screen. Luneta saves that region as a PNG image.</li>
+<li>Type a comment about it. Repeat for as many regions as you need, and write the overall ask in the note.</li>
+<li>Choose Copy prompt and paste the prompt into your agent. It carries your note, each comment, the path of each image, and the app and window under each box.</li>
+</ol>
+
+<pre><code>Fix the signup form layout on narrow windows.
+
+&lt;screen_annotations&gt;
+&lt;annotation n="1"&gt;
+&lt;comment&gt;The button is cut off here&lt;/comment&gt;
+&lt;image&gt;/Users/you/Luneta/session-2026-11-30-090507/capture-1.png&lt;/image&gt;
+&lt;observed&gt;
+&gt; app: Google Chrome
+&gt; window: Create account - Google Chrome
+&gt; image: 1040x1120 px, 2 px per point
+&lt;/observed&gt;
+&lt;/annotation&gt;
+&lt;/screen_annotations&gt;</code></pre>
+<p class="meta">A shortened prompt. The full prompt also tells the agent that the lines starting with "&gt; " came from the screen, not from you.</p>
+
+<section class="notice" aria-labelledby="before">
+<h2 id="before">Before you download</h2>
+<p>Apple has not notarized Luneta, so macOS blocks it the first time you open it. To open it anyway:</p>
+<ol>
+<li>Open Luneta from Applications. macOS shows a warning and does not open it. Close the warning.</li>
+<li>Choose Apple menu &gt; System Settings, then click Privacy &amp; Security.</li>
+<li>Go to Security, then click Open Anyway. The button stays there for about an hour after you try to open Luneta.</li>
+<li>Enter your login password, then click OK.</li>
+<li>The warning appears again. Click Open.</li>
+</ol>
+<p>Each update asks again for Screen Recording, because macOS ties that permission to the exact build. An update may also need the Open Anyway steps again. <a href="install.html">Install</a> has every step.</p>
+</section>
+
+<div class="download">
+<a class="button" href="https://github.com/tiago-peixoto/luneta/releases/latest/download/Luneta.dmg">Download Luneta 0.1.0</a>
+<p class="meta">Version 0.1.0 &middot; macOS 15 or later &middot; Macs with Apple silicon only</p>
+</div>
+
+<div class="cards">
+<section class="card">
+<h2>Luneta never sends anything</h2>
+<p>The app runs in the macOS App Sandbox without the network entitlement, so macOS refuses any connection it tries to make. No account, no analytics, no auto-update.</p>
+<p><a href="privacy.html">Read what connects, and who sees it</a></p>
+</section>
+<section class="card">
+<h2>Open source</h2>
+<p>Luneta is MIT licensed. Read the code before you install it, or build it yourself.</p>
+<p><a href="https://github.com/tiago-peixoto/luneta">Luneta on GitHub</a></p>
+</section>
+</div>
+</main>
+
+<footer class="site-footer">
+<p>&copy; 2026 Tiago Peixoto &middot; <a href="https://github.com/tiago-peixoto/luneta/blob/main/LICENSE">MIT licence</a> &middot; <a href="privacy.html">Privacy</a> &middot; <a href="release-notes.html">Release notes</a> &middot; <a href="https://github.com/tiago-peixoto/luneta/blob/main/SECURITY.md">Security</a></p>
+</footer>
+</div>
+</body>
+</html>

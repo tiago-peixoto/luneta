@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install Luneta</title>
+<meta name="description" content="How to install Luneta, open it although Apple has not notarized it, allow Screen Recording, and update it.">
+<link rel="icon" href="mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="page">
+<header class="site-header">
+<a class="brand" href="./"><img src="mark.svg" alt="" width="32" height="32">Luneta</a>
+<nav class="site-nav" aria-label="Main">
+<a href="install.html" aria-current="page">Install</a>
+<a href="privacy.html">Privacy</a>
+<a href="release-notes.html">Release notes</a>
+<a href="support.html">Support</a>
+<a href="https://github.com/tiago-peixoto/luneta">Code</a>
+</nav>
+</header>
+
+<main>
+<h1>Install Luneta</h1>
+<p class="lede">Luneta needs a Mac with Apple silicon and macOS 15 or later. It does not run on Intel Macs.</p>
+
+<section class="notice" aria-labelledby="before">
+<h2 id="before">Before you download</h2>
+<p>Apple has not notarized Luneta. Luneta carries an ad hoc signature: a signature that uses no certificate and names no developer. So macOS blocks it the first time you open it. To open it anyway, you use System Settings and your login password:</p>
+<ol>
+<li>Open Luneta from Applications. macOS shows a warning and does not open it. Close the warning.</li>
+<li>Choose Apple menu &gt; System Settings, then click Privacy &amp; Security.</li>
+<li>Go to Security, then click Open Anyway. The button stays there for about an hour after you try to open Luneta.</li>
+<li>Enter your login password, then click OK.</li>
+<li>The warning appears again. Click Open.</li>
+</ol>
+<p>Each update asks again for Screen Recording, because macOS ties that permission to the exact build. An update may also need the Open Anyway steps again.</p>
+<p>Apple calls overriding this check "the most common way that a Mac gets infected with malware". The code is open, so you can <a href="https://github.com/tiago-peixoto/luneta">read it</a> or build Luneta yourself instead.</p>
+</section>
+
+<h2 id="download">1. Download and install</h2>
+<div class="download">
+<a class="button" href="https://github.com/tiago-peixoto/luneta/releases/latest/download/Luneta.dmg">Download Luneta 0.1.0</a>
+<p class="meta">Version 0.1.0 &middot; macOS 15 or later &middot; Macs with Apple silicon only</p>
+</div>
+<ol>
+<li>Open <code>Luneta.dmg</code> from your Downloads folder.</li>
+<li>In its window, drag Luneta onto Applications.</li>
+<li>Eject the Luneta disk in the Finder sidebar.</li>
+</ol>
+
+<h3>Check the download</h3>
+<p>Each release also has a checksum file. Download <a href="https://github.com/tiago-peixoto/luneta/releases/latest/download/Luneta.dmg.sha256"><code>Luneta.dmg.sha256</code></a> into the same folder as <code>Luneta.dmg</code>, then run this in Terminal:</p>
+<pre><code>cd ~/Downloads
+shasum -a 256 -c Luneta.dmg.sha256</code></pre>
+<p>It prints <code>Luneta.dmg: OK</code> when the file matches the checksum the release lists. A checksum does not prove who built it.</p>
+
+<h2 id="first-open">2. Open Luneta the first time</h2>
+<p>Open Luneta from Applications, and follow the Open Anyway steps in <a href="#before">Before you download</a>.</p>
+<p>macOS then remembers Luneta as an exception, and later launches of the same build open normally. Luneta appears as a small panel, in the Dock and in the menu bar: Jupiter and its four moons.</p>
+
+<h2 id="screen-recording">3. Allow Screen Recording</h2>
+<p>Luneta captures the regions you select so you can annotate them. Luneta never uploads them. Capturing needs the Screen Recording permission.</p>
+<ol>
+<li>Press Control-Option-A, or click Annotate screen in the panel. macOS asks for the permission the first time.</li>
+<li>If the panel shows Allow screen capture, click Open Settings. It opens Privacy &amp; Security &gt; Screen &amp; System Audio Recording.</li>
+<li>Turn on Luneta.</li>
+<li>Return to Luneta and click Quit and reopen. macOS applies the permission only after Luneta restarts.</li>
+</ol>
+
+<h2 id="folder">4. Choose where images go</h2>
+<p>Luneta saves each session in its own folder inside <code>~/Luneta</code>, where an agent in Terminal can read the images without a macOS prompt. To use another folder, choose Change folder&hellip; in the panel's &hellip; menu or in the menu bar menu.</p>
+<p>Choose a folder outside Desktop and Documents, because macOS may ask before an agent reads files there. Also avoid a folder that iCloud Drive, Dropbox or a backup tool syncs, because that tool would upload your images.</p>
+
+<h2 id="update">Update Luneta</h2>
+<p>Luneta does not update itself and does not check for updates. The <a href="./">home page</a> and the <a href="release-notes.html">release notes</a> name the latest version.</p>
+<ol>
+<li>Quit Luneta. Your sessions stay in their folders.</li>
+<li>Download the new <code>Luneta.dmg</code> and drag Luneta onto Applications. Choose Replace.</li>
+<li>Open Luneta. If macOS blocks it again, follow the Open Anyway steps in <a href="#before">Before you download</a>.</li>
+<li>Allow Screen Recording again, as in <a href="#screen-recording">Allow Screen Recording</a>, then click Quit and reopen.</li>
+</ol>
+<p>Screen Recording comes back after every update because macOS records the permission against the app's signature. An ad hoc signature matches only that one build, so macOS treats each new build as a new app. For the same reason, macOS may ask whether Luneta can open its own data after an update. Allow it: if you deny it, Luneta may not open.</p>
+
+<h2 id="homebrew">Homebrew <span class="label">Not available yet</span></h2>
+<p>A Homebrew cask for Luneta is planned in its own tap. It does not exist yet, so these commands do not work today.</p>
+<pre><code>brew tap tiago-peixoto/tap
+brew trust --tap tiago-peixoto/tap
+brew install --cask tiago-peixoto/tap/luneta</code></pre>
+<p>Homebrew keeps macOS's check, so the cask needs the same Open Anyway steps. Each <code>brew upgrade</code> needs them again, and needs Screen Recording again.</p>
+
+<h2 id="source">Build from source</h2>
+<p>To build Luneta yourself, follow Build and run in the <a href="https://github.com/tiago-peixoto/luneta#build-and-run">README</a>. It needs Xcode 26 or later. If you sign with your own Apple Development certificate, Screen Recording survives rebuilds.</p>
+</main>
+
+<footer class="site-footer">
+<p>&copy; 2026 Tiago Peixoto &middot; <a href="https://github.com/tiago-peixoto/luneta/blob/main/LICENSE">MIT licence</a> &middot; <a href="privacy.html">Privacy</a> &middot; <a href="release-notes.html">Release notes</a> &middot; <a href="https://github.com/tiago-peixoto/luneta/blob/main/SECURITY.md">Security</a></p>
+</footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy - Luneta</title>
+<meta name="description" content="Luneta never sends anything. What Luneta keeps on your Mac, what connects when you download it, and what this website logs.">
+<link rel="icon" href="mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="page">
+<header class="site-header">
+<a class="brand" href="./"><img src="mark.svg" alt="" width="32" height="32">Luneta</a>
+<nav class="site-nav" aria-label="Main">
+<a href="install.html">Install</a>
+<a href="privacy.html" aria-current="page">Privacy</a>
+<a href="release-notes.html">Release notes</a>
+<a href="support.html">Support</a>
+<a href="https://github.com/tiago-peixoto/luneta">Code</a>
+</nav>
+</header>
+
+<main>
+<h1>Privacy</h1>
+<p class="lede">Luneta never sends anything. It has no account, no analytics and no auto-update.</p>
+
+<h2>The app</h2>
+<p>Luneta runs in the macOS App Sandbox without the network entitlement, so macOS itself refuses any outgoing connection. The entitlements file in the code lists every permission Luneta asks macOS for: <a href="https://github.com/tiago-peixoto/luneta/blob/main/Resources/Luneta.entitlements"><code>Resources/Luneta.entitlements</code></a>.</p>
+
+<h3>Screen captures</h3>
+<p>Luneta captures only the regions you select. Luneta never uploads them. It saves each one as a PNG image in a session folder inside <code>~/Luneta</code>, or inside a folder you choose with Change folder&hellip; in the menu. Outside its own data, the sandbox lets Luneta read and write only in those two folders.</p>
+<p>A capture leaves out only Luneta's selection overlay, so Luneta's panel appears in an image like any other window.</p>
+
+<h3>Notes, comments and window names</h3>
+<p>Each session folder also holds <code>session.json</code> and <code>prompt.txt</code>. <code>session.json</code> holds your note and, for each annotation, its comment, its image file name and size, and the app and window that were under the box. Luneta reads those names from the window list when it captures the box. Click the &times; at the end of a caption to leave them out. <code>prompt.txt</code> holds the last prompt you copied.</p>
+
+<h3>Who can read them</h3>
+<p>Luneta keeps every session folder until you delete it in Finder. Deleting an annotation deletes its image.</p>
+<p>Coding agents and other apps on your Mac can read these folders. If you choose a folder that iCloud Drive, Dropbox or a backup tool syncs, that tool uploads your images.</p>
+
+<h3>The clipboard</h3>
+<p>Copy prompt and Copy images put text or images on the clipboard only when you choose them. The app you paste into decides where they go next. A coding agent usually sends the prompt, and any image it opens, to its model provider.</p>
+
+<h2>What connects, and who sees it</h2>
+
+<h3>Luneta</h3>
+<p>Nothing. Luneta makes no network calls.</p>
+
+<h3>Downloading Luneta</h3>
+<p>Your browser downloads Luneta from GitHub. GitHub sees your IP address, your browser and the time.</p>
+
+<h3>The first open</h3>
+<p>macOS, not Luneta, contacts Apple. Apple says "Gatekeeper performs online checks to verify if an app contains known malware." Read <a href="https://support.apple.com/en-us/102445">Apple's article on safely opening apps</a>.</p>
+
+<h3>Homebrew <span class="label">Not available yet</span></h3>
+<p>If you install Luneta with Homebrew once the cask exists, Homebrew downloads it from GitHub, and Homebrew collects its own analytics. Read <a href="https://docs.brew.sh/Analytics">Homebrew's analytics page</a>.</p>
+
+<h2>This website</h2>
+<p>This website sets no cookies, has no analytics and runs no JavaScript. It loads no fonts, scripts or images from other sites.</p>
+<p>GitHub Pages hosts it, and GitHub logs each visitor's IP address. Read <a href="https://docs.github.com/en/site-policy/privacy-policies/github-privacy-statement">GitHub's privacy statement</a>.</p>
+</main>
+
+<footer class="site-footer">
+<p>&copy; 2026 Tiago Peixoto &middot; <a href="https://github.com/tiago-peixoto/luneta/blob/main/LICENSE">MIT licence</a> &middot; <a href="privacy.html">Privacy</a> &middot; <a href="release-notes.html">Release notes</a> &middot; <a href="https://github.com/tiago-peixoto/luneta/blob/main/SECURITY.md">Security</a></p>
+</footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+<!-- The layers of Resources/Luneta.icon on its fill, as one flat image. -->
+<defs>
+<linearGradient id="fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#152540"/><stop offset="1" stop-color="#0B1730"/></linearGradient>
+<clipPath id="disk"><circle cx="512" cy="512" r="124"/></clipPath>
+</defs>
+<rect width="1024" height="1024" rx="230" fill="url(#fill)"/>
+<circle cx="512" cy="512" r="124" fill="#D4BB85"/>
+<g clip-path="url(#disk)" fill="none" stroke="#9C8350" stroke-width="16" stroke-linecap="round">
+<path d="M380 470 C430 448 470 492 512 470 S594 448 644 470"/>
+<path d="M380 556 C430 534 470 578 512 556 S594 534 644 556"/>
+</g>
+<g fill="#D4BB85">
+<circle cx="190" cy="512" r="34"/>
+<circle cx="318" cy="512" r="34"/>
+<circle cx="706" cy="512" r="34"/>
+<circle cx="834" cy="512" r="34"/>
+</g>
+</svg>
