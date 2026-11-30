@@ -25,13 +25,27 @@ struct ProblemReportTests {
         #expect(odd.issueURL.query?.contains("+") == false)
     }
 
-    /// The prefill keys and the chip must name the form's real fields and options, or GitHub drops them silently.
-    @Test func matchesTheBugReportForm() throws {
+    /// GitHub drops a prefill key that names no text field of the form, without any error.
+    @Test func everyPrefilledKeyIsAnInputFieldOfTheBugForm() throws {
         let form = try String(contentsOf: URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().appendingPathComponent("../../.github/ISSUE_TEMPLATE/bug_report.yml"), encoding: .utf8)
-        #expect(form.contains("id: luneta-version"))
-        #expect(form.contains("id: macos-version"))
-        #expect(form.contains("- Apple silicon"))
-        #expect(form.contains("- Intel"))
+        let items = try #require(URLComponents(url: report.issueURL, resolvingAgainstBaseURL: false)?.queryItems)
+        let keys = items.map(\.name).filter { $0 != "template" }
+        let types = fieldTypesByID(form)
+        for key in keys { #expect(types[key] == "input", "\(key)") }
+    }
+
+    /// Reads each `- type:` block in the form's `body` and pairs the block's `id` with its type.
+    private func fieldTypesByID(_ form: String) -> [String: String] {
+        var types: [String: String] = [:]
+        var type: String?
+        for line in form.split(separator: "\n").map({ $0.trimmingCharacters(in: .whitespaces) }) {
+            if line.hasPrefix("- type: ") {
+                type = String(line.dropFirst("- type: ".count))
+            } else if line.hasPrefix("id: "), let type {
+                types[String(line.dropFirst("id: ".count))] = type
+            }
+        }
+        return types
     }
 }
