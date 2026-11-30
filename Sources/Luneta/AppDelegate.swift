@@ -24,9 +24,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
             NSApp.terminate(nil)
             return
         }
-        // Files from a session that ended in a crash would otherwise stay on disk.
-        try? FileManager.default.removeItem(at: AppModel.sessionsRoot)
-
         NSApp.mainMenu = Self.makeMainMenu()
         panel = makePanel()
         hotKey = HotKey { [weak self] in self?.toggleAnnotating() }
@@ -37,21 +34,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         statusItem = makeStatusItem()
         model.onAnnotatingChange = { [weak self] annotating in self?.annotatingChanged(annotating) }
         showPanel()
+        model.openImageFolder()
     }
 
     /// Another running app with `bundleID`, never this process.
     static func otherCopy(of bundleID: String) -> NSRunningApplication? {
         NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).first { $0.processIdentifier != getpid() }
-    }
-
-    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        // The confirmation would open behind the overlay, which sits above alerts.
-        if model.isAnnotating { model.stopAnnotating() }
-        return model.confirmQuit() ? .terminateNow : .terminateCancel
-    }
-
-    func applicationWillTerminate(_ notification: Notification) {
-        model.clear()
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
@@ -145,7 +133,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
             .keyEquivalentModifierMask = [.command, .shift]
         menu.addItem(withTitle: "Copy images", action: #selector(copyImages), keyEquivalent: "")
         menu.addItem(.separator())
-        menu.addItem(withTitle: "Clear session…", action: #selector(clearSession), keyEquivalent: "")
+        menu.addItem(withTitle: "New session", action: #selector(newSession), keyEquivalent: "")
+        menu.addItem(.separator())
+        menu.addItem(withTitle: "Change folder…", action: #selector(changeFolder), keyEquivalent: "")
         menu.addItem(.separator())
         menu.addItem(withTitle: "Quit Luneta", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         menu.items.forEach { if $0.action != #selector(NSApplication.terminate(_:)) && $0.action != nil { $0.target = self } }
@@ -191,7 +181,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         switch menuItem.action {
         case #selector(copyPrompt): model.canCopyPrompt
         case #selector(copyImages): !model.session.annotations.isEmpty
-        case #selector(clearSession): model.session.contentSummary != nil
+        case #selector(newSession): !model.session.isEmpty
         default: true
         }
     }
@@ -204,7 +194,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     @objc private func toggleAnnotating() { model.toggleAnnotating() }
     @objc private func copyPrompt() { model.copyPrompt() }
     @objc private func copyImages() { model.copyImages(model.session.annotations) }
-    @objc private func clearSession() { model.requestClear() }
+    @objc private func newSession() { model.newSession() }
+    @objc private func changeFolder() { model.chooseImageFolder() }
 
     private func annotatingChanged(_ annotating: Bool) {
         statusItem.button?.image = Self.statusImage(annotating: annotating)
@@ -255,6 +246,7 @@ private struct OverflowMenu: View {
         Menu {
             Button("Copy images") { model.copyImages(model.session.annotations) }
                 .disabled(model.session.annotations.isEmpty)
+            Button("Change folder…") { model.chooseImageFolder() }
             Divider()
             Button("Quit Luneta") { NSApp.terminate(nil) }
         } label: {

@@ -16,9 +16,9 @@ Do not attach screenshots of private content.
 
 ## What counts as a vulnerability
 
-Luneta promises that all data stays on the Mac.
+Luneta promises that it never sends your screenshots, notes or comments anywhere.
 Anything that breaks that promise is a vulnerability, for example:
 
 - a way for Luneta to make a network connection, despite the App Sandbox without the network entitlement;
 - a way for captured images or annotation text to leave the session folder, other than through the clipboard when the user copies them;
-- images that survive Clear session, quitting, or the next launch.
+- a way for Luneta to write or delete files outside its session folders, which sit in `~/Luneta` or directly inside a folder the user chose.
