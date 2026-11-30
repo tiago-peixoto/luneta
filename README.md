@@ -50,7 +50,7 @@ It carries no images, because with images beside it a rich text field pastes onl
 The image paths are for agents that can read files on this Mac, such as a coding agent in a terminal.
 Luneta saves the images in `~/Luneta`, where an agent in a terminal can read them without a macOS prompt.
 To use another folder, choose Change folder… in the panel's … menu or the menu bar menu.
-Luneta then saves images in a folder named `Luneta` that it creates inside the folder you choose, and remembers it across launches.
+Luneta then saves each session's folder directly inside the folder you choose, and remembers it across launches.
 Choose a folder outside Desktop and Documents, because macOS may ask before an agent reads files there.
 Also avoid a folder that iCloud Drive, Dropbox or a backup tool syncs, because that tool would upload your images.
 If the folder you chose is deleted, or is on a disk that is not connected, Luneta says so and saves in `~/Luneta` until it is back.
@@ -77,7 +77,7 @@ Luneta never sends your screenshots, notes or comments anywhere.
 Luneta makes no network calls, sends no analytics and has no auto-update.
 The app runs in the macOS App Sandbox without the network entitlement, so macOS itself refuses any outgoing connection.
 Outside its own container, the sandbox lets it read and write only in `~/Luneta` and a folder you choose with Change folder….
-Images, notes and comments are written only to session folders inside `~/Luneta`, or inside the `Luneta` folder Luneta creates in the folder you chose.
+Images, notes and comments are written only to session folders inside `~/Luneta`, or inside the folder you chose.
 Luneta keeps them until you delete them, and deletes only the image of an annotation you delete.
 Coding agents and other apps on this Mac can read them.
 If you choose a folder that iCloud Drive, Dropbox or a backup tool syncs, that tool uploads your images.

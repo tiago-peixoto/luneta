@@ -39,13 +39,13 @@ final class ImageFolderTests {
         #expect(throws: (any Error).self) { try ImageFolder.resolve(bookmark) }
     }
 
-    private var home: URL { parent.appendingPathComponent("home", isDirectory: true) }
+    private var home: URL { parent.appendingPathComponent("home/Luneta", isDirectory: true) }
 
     @Test func withoutABookmarkLaunchUsesTheDefaultFolder() throws {
-        try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
         let launch = try ImageFolder.openAtLaunch(bookmark: nil, defaultFolder: home)
         #expect(launch == ImageFolder.Launch(folder: home, refreshedBookmark: nil, bookmarkFailed: false))
-        #expect(FileManager.default.fileExists(atPath: home.appendingPathComponent("Luneta").path))
+        var isDirectory: ObjCBool = false
+        #expect(FileManager.default.fileExists(atPath: home.path, isDirectory: &isDirectory) && isDirectory.boolValue)
     }
 
     @Test func aWorkingBookmarkWinsOverTheDefault() throws {
@@ -62,22 +62,9 @@ final class ImageFolderTests {
         #expect(launch == ImageFolder.Launch(folder: home, refreshedBookmark: nil, bookmarkFailed: true))
     }
 
-    @Test func launchThrowsWhenTheDefaultFolderCannotHoldImages() throws {
-        try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
-        try Data().write(to: home.appendingPathComponent("Luneta"))
+    @Test func launchThrowsWhenAFileSitsWhereTheDefaultFolderGoes() throws {
+        try FileManager.default.createDirectory(at: home.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data().write(to: home)
         #expect(throws: (any Error).self) { try ImageFolder.openAtLaunch(bookmark: nil, defaultFolder: home) }
-    }
-
-    @Test func imagesGoToLunetasOwnSubfolder() throws {
-        let images = try ImageFolder.imagesFolder(in: chosen)
-        #expect(images == chosen.appendingPathComponent("Luneta", isDirectory: true))
-        #expect(try ImageFolder.imagesFolder(in: chosen) == images)
-        var isDirectory: ObjCBool = false
-        #expect(FileManager.default.fileExists(atPath: images.path, isDirectory: &isDirectory) && isDirectory.boolValue)
-    }
-
-    @Test func aFileWhereTheSubfolderGoesThrows() throws {
-        try Data().write(to: chosen.appendingPathComponent("Luneta"))
-        #expect(throws: (any Error).self) { try ImageFolder.imagesFolder(in: chosen) }
     }
 }

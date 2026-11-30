@@ -113,15 +113,15 @@ final class AppModel {
 
     /// Opens the folder chosen with Change folder, or the default folder, and asks for a folder only when Luneta can write in neither.
     func openImageFolder() {
-        // The images go to ~/Luneta, the one folder the sandbox exception in Luneta.entitlements opens.
-        let defaultFolder = Self.homeFolder
-        let defaultImages = "~/\(ImageFolder.subfolderName)"
+        // ~/Luneta is the one folder the sandbox exception in Luneta.entitlements opens.
+        let defaultFolder = Self.homeFolder.appendingPathComponent("Luneta", isDirectory: true)
+        let defaultImages = "~/Luneta"
         do {
             // The bookmark stays saved when it fails, so a folder on a disk that is not connected works again once it is.
             let launch = try ImageFolder.openAtLaunch(
                 bookmark: UserDefaults.standard.data(forKey: Self.folderBookmarkKey), defaultFolder: defaultFolder
             )
-            try use(launch.folder, bookmark: launch.refreshedBookmark)
+            use(launch.folder, bookmark: launch.refreshedBookmark)
             if launch.bookmarkFailed {
                 status = "Chosen folder not found. Saving to \(defaultImages)."
             }
@@ -149,7 +149,7 @@ final class AppModel {
             NSApp.activate()
             guard panel.runModal() == .OK, let chosen = panel.url else { return false }
             do {
-                try use(chosen, bookmark: ImageFolder.bookmark(for: chosen))
+                use(chosen, bookmark: try ImageFolder.bookmark(for: chosen))
                 if status == Self.noFolderStatus { status = nil }
                 return true
             } catch {
@@ -159,11 +159,10 @@ final class AppModel {
         }
     }
 
-    /// Starts a new session in Luneta's subfolder in `folder`, and stores `bookmark` when there is a new one.
-    private func use(_ folder: URL, bookmark: Data?) throws {
-        let images = try ImageFolder.imagesFolder(in: folder)
+    /// Starts a new session in `folder`, and stores `bookmark` when there is a new one.
+    private func use(_ folder: URL, bookmark: Data?) {
         if let bookmark { UserDefaults.standard.set(bookmark, forKey: Self.folderBookmarkKey) }
-        session.setRoot(images)
+        session.setRoot(folder)
         accessedFolder?.stopAccessingSecurityScopedResource()
         accessedFolder = folder
     }
@@ -171,8 +170,8 @@ final class AppModel {
     static let noFolderStatus = "Choose a folder for captures to annotate."
 
     static let folderAdvice = """
-        Luneta saves captures in a folder named \(ImageFolder.subfolderName) inside the folder you choose. \
-        Luneta keeps every session there, and coding agents and other apps can read it.
+        Luneta saves each session in a folder of its own inside the folder you choose, \
+        keeps every session there, and coding agents and other apps can read them.
         Choose a folder outside Desktop and Documents that iCloud Drive, Dropbox or a backup tool does not sync, \
         or that tool uploads your captures.
         """

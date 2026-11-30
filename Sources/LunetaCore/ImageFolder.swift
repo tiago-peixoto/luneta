@@ -1,10 +1,7 @@
 import Foundation
 
-/// The folder for images: the home folder by default, or one the person chose, kept across launches by a security-scoped bookmark.
-/// Luneta writes only inside a subfolder of its own there, because the folder may hold the person's files.
+/// The folder that holds the session folders: ~/Luneta by default, or one the person chose, kept across launches by a security-scoped bookmark.
 public enum ImageFolder {
-    public static let subfolderName = "Luneta"
-
     public struct Launch: Equatable {
         public let folder: URL
         /// A new bookmark to store, because the saved one was stale.
@@ -13,13 +10,13 @@ public enum ImageFolder {
         public let bookmarkFailed: Bool
     }
 
-    /// The folder for this run: the saved choice while Luneta can still write there, otherwise `defaultFolder`.
-    /// Throws when Luneta cannot write in `defaultFolder` either.
+    /// The folder for this run: the saved choice while it still resolves, otherwise `defaultFolder`, created when missing.
+    /// Throws when `defaultFolder` cannot be created.
     public static func openAtLaunch(bookmark: Data?, defaultFolder: URL) throws -> Launch {
-        if let bookmark, let (folder, refreshed) = try? resolve(bookmark), (try? imagesFolder(in: folder)) != nil {
+        if let bookmark, let (folder, refreshed) = try? resolve(bookmark) {
             return Launch(folder: folder, refreshedBookmark: refreshed, bookmarkFailed: false)
         }
-        _ = try imagesFolder(in: defaultFolder)
+        try FileManager.default.createDirectory(at: defaultFolder, withIntermediateDirectories: true)
         return Launch(folder: defaultFolder, refreshedBookmark: nil, bookmarkFailed: bookmark != nil)
     }
 
@@ -35,12 +32,5 @@ public enum ImageFolder {
         // False outside the sandbox, where no access needs starting; a real refusal shows up as a failed write.
         _ = folder.startAccessingSecurityScopedResource()
         return (folder, isStale ? try Self.bookmark(for: folder) : nil)
-    }
-
-    /// Luneta's subfolder inside `chosen`, created when missing.
-    public static func imagesFolder(in chosen: URL) throws -> URL {
-        let images = chosen.appendingPathComponent(subfolderName, isDirectory: true)
-        try FileManager.default.createDirectory(at: images, withIntermediateDirectories: true)
-        return images
     }
 }
