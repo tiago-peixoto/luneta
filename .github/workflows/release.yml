@@ -1,0 +1,42 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  draft-release:
+    # Same runner as CI: actool must come from Xcode 26.
+    # The runner is Apple silicon and build-app.sh builds only for it, so the DMG does not run on Intel Macs.
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v7
+      - run: scripts/build-app.sh
+      # build-app.sh signs with an Apple Development certificate when one exists, and that names a person.
+      # A public binary must carry only the ad hoc signature, so stop if anything else signed it.
+      - name: Require an ad hoc signature
+        run: codesign -dv build/Luneta.app 2>&1 | grep -x 'Signature=adhoc'
+      - name: Require the tag to match the app version
+        run: |
+          version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' build/Luneta.app/Contents/Info.plist)
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match CFBundleShortVersionString $version in Resources/Info.plist. Set the version there and tag again."
+            exit 1
+          fi
+      - name: Pack the DMG and its checksum
+        run: |
+          mkdir build/dmg
+          ditto build/Luneta.app build/dmg/Luneta.app
+          ln -s /Applications build/dmg/Applications
+          hdiutil create -volname Luneta -srcfolder build/dmg -format UDZO build/Luneta.dmg
+          cd build && shasum -a 256 Luneta.dmg > Luneta.dmg.sha256
+      # Draft only: the owner reviews and publishes the release by hand.
+      - name: Attach both to a draft release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: >
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --notes ''
+          build/Luneta.dmg build/Luneta.dmg.sha256
