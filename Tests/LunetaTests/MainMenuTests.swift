@@ -20,4 +20,12 @@ struct MainMenuTests {
         #expect(shortcuts["selectAll:"] == "a")
         #expect(shortcuts["undo:"] == "z")
     }
+
+    /// The item has no target, so the app delegate must answer its action through the responder chain.
+    @Test func helpMenuReachesReportAProblem() throws {
+        let help = try #require(AppDelegate.makeMainMenu().item(withTitle: "Help")?.submenu)
+        let item = try #require(help.item(withTitle: "Report a Problem…"))
+        #expect(item.target == nil)
+        #expect(AppDelegate().responds(to: item.action))
+    }
 }

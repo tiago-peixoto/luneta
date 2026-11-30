@@ -113,6 +113,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         ])
         NSApplication.shared.windowsMenu = window.submenu
         main.addItem(window)
+        main.addItem(submenu("Help", [("Report a Problem…", #selector(reportProblem), "", [])]))
         return main
     }
 
@@ -196,6 +197,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     @objc private func copyImages() { model.copyImages(model.session.annotations) }
     @objc private func newSession() { model.newSession() }
     @objc private func changeFolder() { model.chooseImageFolder() }
+    @objc func reportProblem() { ReportProblem.present() }
 
     private func annotatingChanged(_ annotating: Bool) {
         statusItem.button?.image = Self.statusImage(annotating: annotating)

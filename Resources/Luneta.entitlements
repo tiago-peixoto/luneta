@@ -11,7 +11,8 @@
 	<array>
 		<string>/Luneta/</string>
 	</array>
-	<!-- Lets Luneta write captures in the folder the person picks in the open panel, and keep it by bookmark. -->
+	<!-- Lets Luneta write captures in the folder the person picks in the open panel, and keep it by bookmark.
+	     Without it the sandbox also refuses to show the save panel, so "Save Report…" could not save the problem report. -->
 	<key>com.apple.security.files.user-selected.read-write</key>
 	<true/>
 </dict>
