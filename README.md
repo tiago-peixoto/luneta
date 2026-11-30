@@ -72,12 +72,18 @@ When Luneta could not save the current session, the new folder takes it over ins
 Deleting an annotation from its row's … menu deletes its image.
 Luneta deletes nothing else: to remove old sessions, delete their folders in Finder.
 
+Help, Report a Problem shows a short report: your Luneta version, your macOS version and your Mac's chip type.
+It never holds your screenshots, your notes or your comments.
+Open GitHub Issue opens the public bug report form in your browser with both versions filled in, and you pick the chip.
+Save Report saves the report as a text file instead.
+Luneta itself sends nothing, and it captures no crash reports.
+
 ## Privacy
 
 Luneta never sends your screenshots, notes or comments anywhere.
 Luneta makes no network calls, sends no analytics and has no auto-update.
 The app runs in the macOS App Sandbox without the network entitlement, so macOS itself refuses any outgoing connection.
-Outside its own container, the sandbox lets it read and write only in `~/Luneta` and a folder you choose with Change folder….
+Outside its own container, the sandbox lets it read and write only in `~/Luneta`, a folder you choose with Change folder… and a file you choose with Save Report….
 Images, notes and comments are written only to session folders inside `~/Luneta`, or inside the folder you chose.
 Luneta keeps them until you delete them, and deletes only the image of an annotation you delete.
 Coding agents and other apps on this Mac can read them.
@@ -114,7 +120,7 @@ If another copy is open, for example an older build, a new copy names where the 
 
 ## Layout
 
-- `Sources/LunetaCore`: the session model (note, annotations, session folder), the image folder with its bookmark and the prompt builder, with no UI code.
+- `Sources/LunetaCore`: the session model (note, annotations, session folder), the image folder with its bookmark, the prompt builder and the problem report, with no UI code.
 - `Sources/Luneta`: the app: panel, menu bar item, global shortcut, selection overlay, comment card and screen capture.
   `Theme.swift` holds the Observatory colours, the heading font and the shared controls.
 - `Resources`: the app's `Info.plist`, sandbox entitlements and `Luneta.icon`, the layered app icon made for Icon Composer.
