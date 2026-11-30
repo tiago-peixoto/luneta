@@ -204,7 +204,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         if model.isAnnotating { model.stopAnnotating() }
         ReportProblem.present()
     }
-    @objc func showAbout() { NSApp.orderFrontStandardAboutPanel(options: [.credits: About.credits]) }
+    @objc func showAbout() {
+        // The panel would open behind the overlay, which sits above other windows.
+        if model.isAnnotating { model.stopAnnotating() }
+        NSApp.orderFrontStandardAboutPanel(options: [.credits: About.credits])
+    }
 
     private func annotatingChanged(_ annotating: Bool) {
         statusItem.button?.image = Self.statusImage(annotating: annotating)
