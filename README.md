@@ -148,12 +148,6 @@ When Luneta could not save the current session, the new folder takes it over ins
 Deleting an annotation from its row's … menu deletes its image.
 Luneta deletes nothing else: to remove old sessions, delete their folders in Finder.
 
-Help, Report a Problem shows a short report: your Luneta version, your macOS version and your Mac's chip type.
-It never holds your screenshots, your notes or your comments.
-Open GitHub Issue opens the public bug report form in your browser with both versions filled in, and you pick the chip.
-Save Report saves the report as a text file instead.
-Luneta itself sends nothing, and it captures no crash reports.
-
 ## Privacy
 
 Luneta never sends anything.
@@ -206,7 +200,13 @@ Page and HTML excerpts, file references, pasting directly into other apps, histo
 
 ## Support and licence
 
-Report bugs and ideas with the issue forms on [GitHub Issues](https://github.com/tiago-peixoto/luneta/issues).
+To report a bug, choose Help > Report a Problem… in Luneta.
+It shows a short report: your Luneta version, your macOS version and your Mac's chip type.
+The report never holds your screenshots, your notes or your comments.
+Open GitHub Issue opens the public bug report form in your browser with both versions filled in, and you pick the chip.
+Save Report… saves the report as a text file instead, which you can send any way you like.
+Luneta itself sends nothing, and it captures no crash reports.
+Report ideas, or a bug when Luneta does not open, with the issue forms on [GitHub Issues](https://github.com/tiago-peixoto/luneta/issues).
 Issues are public, so do not attach screenshots of private content.
 Report vulnerabilities privately, as `SECURITY.md` describes.
 
