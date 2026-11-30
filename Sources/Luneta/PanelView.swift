@@ -86,10 +86,10 @@ struct PanelView: View {
             .disabled(!model.canCopyPrompt)
             .help("Copies the note and comments as text, with the file path of each image and the app and window named in its caption. The images themselves are not copied.")
 
-            Button("Clear session…", action: model.requestClear)
+            Button("New session", action: model.newSession)
                 .buttonStyle(PanelButtonStyle(kind: .text))
-                .disabled(model.session.contentSummary == nil)
-                .help("Deletes the note, the annotations and their images. Luneta says what it will delete and asks first.")
+                .disabled(model.session.isEmpty)
+                .help("Starts an empty session. This session's images, note, comments and last copied prompt stay in its folder.")
         }
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.14), value: model.copyFeedback)
         .gutters()
@@ -104,6 +104,7 @@ struct PanelView: View {
 
     /// Copy images lives in menus, which cannot show a confirmation, so the subtitle line shows it.
     static func statusLine(_ model: AppModel) -> String? {
+        if let saveError = model.session.saveError { return saveError }
         guard let feedback = model.copyFeedback, case .images = feedback else { return model.status }
         return copiedLabel(feedback)
     }
@@ -357,7 +358,7 @@ private struct PermissionView: View {
             Color.clear.frame(height: 382)
             TitleBlock(heading: "Screen access", subtitle: "Capture only what you select.", status: PanelView.statusLine(model))
             card.gutters().top(102)
-            Text("Quitting clears the current session.")
+            Text("Quitting keeps the session in its folder.")
                 .font(.system(size: 11)).foregroundStyle(Color.muted)
                 .gutters().baseline(360)
             // Without Screen Recording the note can still be written and copied, so the way back stays open.

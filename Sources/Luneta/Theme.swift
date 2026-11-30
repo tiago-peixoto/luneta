@@ -57,7 +57,7 @@ struct ViewfinderGlyph: Shape {
 }
 
 /// A 32-point control with its label and optional shortcut centred as one group.
-/// A leading label read as a text field's placeholder, on Clear session and on a disabled Copy prompt.
+/// A leading label read as a text field's placeholder, on New session and on a disabled Copy prompt.
 /// A text button has no fill or border, like Cancel on the comment card.
 struct PanelButtonStyle: ButtonStyle {
     enum Kind { case primary, text }

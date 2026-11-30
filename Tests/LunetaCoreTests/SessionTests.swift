@@ -18,7 +18,6 @@ final class SessionTests {
         #expect(annotation.imageURL.deletingLastPathComponent() == session.folder)
         #expect(try Data(contentsOf: annotation.imageURL) == png)
         #expect(session.annotations == [annotation])
-        try session.clear()
     }
 
     @Test func removeDeletesFileAndNeverReusesItsName() throws {
@@ -30,7 +29,6 @@ final class SessionTests {
         #expect(!FileManager.default.fileExists(atPath: first.imageURL.path))
         #expect(session.annotations.count == 2)
         #expect(third.imageURL.lastPathComponent == "capture-3.png")
-        try session.clear()
     }
 
     @Test func commentsAndEditsAppearInPrompt() throws {
@@ -39,9 +37,8 @@ final class SessionTests {
         let annotation = try session.addAnnotation(png: png, comment: "Look here")
         #expect(session.prompt.hasPrefix("Overall ask\n\n"))
         #expect(session.prompt.contains("<comment>Look here</comment>\n<image>\(annotation.imageURL.path)</image>"))
-        session.annotations[0].comment = "Edited"
+        session.setComment("Edited", of: annotation.id)
         #expect(session.prompt.contains("<comment>Edited</comment>"))
-        try session.clear()
     }
 
     @Test func removingSourcesKeepsTheRestOfTheAnnotation() throws {
@@ -56,7 +53,6 @@ final class SessionTests {
         #expect(session.annotations[0].comment == "Look here")
         #expect(!session.prompt.contains("Dia") && !session.prompt.contains("Private page"))
         #expect(session.prompt.contains("<observed>\n> image: 800x400 px, 2 px per point\n</observed>"))
-        try session.clear()
     }
 
     @Test func settingACommentOfARemovedAnnotationChangesNothing() throws {
@@ -67,35 +63,99 @@ final class SessionTests {
         session.setComment("Late edit", of: gone.id)
         session.setComment("Edited", of: kept.id)
         #expect(session.annotations.map(\.comment) == ["Edited"])
-        try session.clear()
     }
 
-    @Test func clearDeletesFolderAndResets() throws {
+    @Test func newSessionKeepsTheOldFolderAndStartsEmpty() throws {
         let session = Session(root: root)
         session.note = "x"
         let annotation = try session.addAnnotation(png: png)
         let oldFolder = try #require(session.folder)
-        try session.clear()
-        #expect(!FileManager.default.fileExists(atPath: oldFolder.path))
+        session.startNew()
+        #expect(FileManager.default.fileExists(atPath: annotation.imageURL.path))
+        #expect(try record(in: oldFolder)["note"] as? String == "x")
         #expect(session.folder != oldFolder)
         #expect(session.note.isEmpty && session.annotations.isEmpty)
-        #expect(try session.addAnnotation(png: png).imageURL.lastPathComponent == annotation.imageURL.lastPathComponent)
-        try session.clear()
+        #expect(try session.addAnnotation(png: png).imageURL.lastPathComponent == "capture-1.png")
     }
 
-    @Test func contentSummaryNamesWhatClearingDeletes() throws {
+    @Test func isEmptyIgnoresABlankNote() throws {
         let session = Session(root: root)
-        #expect(session.contentSummary == nil)
+        #expect(session.isEmpty)
         session.note = " \n"
-        #expect(session.contentSummary == nil)
+        #expect(session.isEmpty)
         session.note = "Ask"
-        #expect(session.contentSummary == "the note")
-        try session.addAnnotation(png: png)
-        #expect(session.contentSummary == "the note and 1 annotation with its image")
-        try session.addAnnotation(png: png)
+        #expect(!session.isEmpty)
         session.note = ""
-        #expect(session.contentSummary == "2 annotations with their images")
-        try session.clear()
+        try session.addAnnotation(png: png)
+        #expect(!session.isEmpty)
+    }
+
+    @Test func recordKeepsNoteCommentsAndCaptureDetails() throws {
+        let session = Session(root: root)
+        session.note = "Overall ask"
+        let size = Annotation.ImageSize(width: 800, height: 400, pixelsPerPoint: 2)
+        let first = try session.addAnnotation(
+            png: png, comment: "Look here", sources: [Annotation.Source(app: "Dia", window: "Pricing")!], imageSize: size
+        )
+        let second = try session.addAnnotation(png: png, comment: "Gone", sources: [Annotation.Source(app: "Mail", window: nil)!])
+        session.setComment("Look closer", of: first.id)
+        let folder = try #require(session.folder)
+        var captures = try #require(try record(in: folder)["annotations"] as? [[String: Any]])
+        #expect(captures.count == 2)
+        #expect(captures[0]["image"] as? String == "capture-1.png")
+        #expect(captures[0]["comment"] as? String == "Look closer")
+        #expect(captures[0]["sources"] as? [[String: String]] == [["app": "Dia", "window": "Pricing"]])
+        #expect(captures[0]["imageSize"] as? [String: Double] == ["width": 800, "height": 400, "pixelsPerPoint": 2])
+        #expect(captures[1]["sources"] as? [[String: String]] == [["app": "Mail"]])
+
+        session.removeSources(of: first.id)
+        try session.remove(second.id)
+        session.note = "Changed ask"
+        let saved = try record(in: folder)
+        captures = try #require(saved["annotations"] as? [[String: Any]])
+        #expect(saved["note"] as? String == "Changed ask")
+        #expect(captures.count == 1)
+        #expect(captures[0]["sources"] as? [[String: String]] == [])
+        #expect(session.saveError == nil)
+    }
+
+    @Test func savedPromptSitsBesideTheImages() throws {
+        let session = Session(root: root)
+        session.note = "Ask"
+        try session.savePrompt(session.prompt)
+        let folder = try #require(session.folder)
+        #expect(try String(contentsOf: folder.appendingPathComponent(Session.promptFile), encoding: .utf8) == "Ask")
+    }
+
+    @Test func aFailedWriteIsReportedAndClearsOnTheNextGoodOne() throws {
+        let session = Session(root: root)
+        session.note = "Ask"
+        let folder = try #require(session.folder)
+        let record = folder.appendingPathComponent(Session.recordFile)
+        try FileManager.default.removeItem(at: record)
+        try FileManager.default.createDirectory(at: record, withIntermediateDirectories: true)
+        session.note = "Ask again"
+        #expect(session.saveError != nil)
+        try FileManager.default.removeItem(at: record)
+        session.note = "Ask once more"
+        #expect(session.saveError == nil)
+    }
+
+    @Test func anUntouchedSessionGetsNoFolder() {
+        let session = Session(root: root)
+        session.note = ""
+        session.startNew()
+        #expect(!FileManager.default.fileExists(atPath: root.path))
+    }
+
+    @Test func folderNamesSortByLocalStartTimeAndTakeASuffixOnlyWhenTaken() throws {
+        var components = DateComponents()
+        (components.year, components.month, components.day, components.hour, components.minute, components.second) = (2026, 11, 30, 9, 5, 7)
+        let date = try #require(Calendar(identifier: .gregorian).date(from: components))
+        let first = Session.newFolder(in: root, at: date)
+        #expect(first.lastPathComponent == "session-2026-11-30-090507")
+        try FileManager.default.createDirectory(at: first, withIntermediateDirectories: true)
+        #expect(Session.newFolder(in: root, at: date).lastPathComponent == "session-2026-11-30-090507-2")
     }
 
     @Test func savingWithoutRootThrowsAndSetRootStartsSaving() throws {
@@ -103,49 +163,20 @@ final class SessionTests {
         #expect(throws: Session.NoFolder.self) { try session.addAnnotation(png: png) }
         session.setRoot(root)
         #expect(try session.addAnnotation(png: png).imageURL.deletingLastPathComponent().deletingLastPathComponent() == root)
-        try session.clear()
     }
 
-    @Test func clearDeletesImagesSavedBeforeTheRootChanged() throws {
+    @Test func changingTheRootStartsANewSessionThere() throws {
         let session = Session(root: root.appendingPathComponent("first"))
         let first = try session.addAnnotation(png: png)
         session.setRoot(root.appendingPathComponent("second"))
+        #expect(session.annotations.isEmpty)
         let second = try session.addAnnotation(png: png)
-        try session.clear()
-        for annotation in [first, second] {
-            #expect(!FileManager.default.fileExists(atPath: annotation.imageURL.deletingLastPathComponent().path))
-        }
+        #expect(FileManager.default.fileExists(atPath: first.imageURL.path))
+        #expect(second.imageURL.deletingLastPathComponent().deletingLastPathComponent().lastPathComponent == "second")
     }
 
-    /// The root sits inside a folder the person chose, so only folders Luneta named may go.
-    @Test func deletesOnlySessionFoldersItNamed() throws {
-        let fm = FileManager.default
-        let session = Session(root: root)
-        let ownFile = root.appendingPathComponent("notes.txt")
-        let ownFolders = ["session-notes", "session-\(UUID().uuidString)x", "photos"].map { root.appendingPathComponent($0) }
-        try fm.createDirectory(at: root, withIntermediateDirectories: true)
-        try Data("mine".utf8).write(to: ownFile)
-        for folder in ownFolders { try fm.createDirectory(at: folder, withIntermediateDirectories: true) }
-        let leftover = root.appendingPathComponent("session-\(UUID().uuidString)")
-        try fm.createDirectory(at: leftover, withIntermediateDirectories: true)
-
-        try Session.removeLeftovers(in: root)
-        #expect(!fm.fileExists(atPath: leftover.path))
-        try session.addAnnotation(png: png)
-        try session.clear()
-
-        #expect(fm.fileExists(atPath: ownFile.path))
-        for folder in ownFolders { #expect(fm.fileExists(atPath: folder.path)) }
-        #expect(try fm.contentsOfDirectory(atPath: root.path).count == 1 + ownFolders.count)
-    }
-
-    @Test func removingLeftoversFromAMissingFolderDoesNothing() throws {
-        try Session.removeLeftovers(in: root)
-    }
-
-    @Test func clearWithoutCapturesCreatesNothing() throws {
-        let session = Session(root: root)
-        try session.clear()
-        #expect(!FileManager.default.fileExists(atPath: root.path))
+    private func record(in folder: URL) throws -> [String: Any] {
+        let data = try Data(contentsOf: folder.appendingPathComponent(Session.recordFile))
+        return try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
     }
 }

@@ -39,33 +39,33 @@ final class ImageFolderTests {
         #expect(throws: (any Error).self) { try ImageFolder.resolve(bookmark) }
     }
 
-    private var pictures: URL { parent.appendingPathComponent("Pictures", isDirectory: true) }
+    private var home: URL { parent.appendingPathComponent("home", isDirectory: true) }
 
     @Test func withoutABookmarkLaunchUsesTheDefaultFolder() throws {
-        try FileManager.default.createDirectory(at: pictures, withIntermediateDirectories: true)
-        let launch = try ImageFolder.openAtLaunch(bookmark: nil, defaultFolder: pictures)
-        #expect(launch == ImageFolder.Launch(folder: pictures, refreshedBookmark: nil, bookmarkFailed: false))
-        #expect(FileManager.default.fileExists(atPath: pictures.appendingPathComponent("Luneta").path))
+        try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
+        let launch = try ImageFolder.openAtLaunch(bookmark: nil, defaultFolder: home)
+        #expect(launch == ImageFolder.Launch(folder: home, refreshedBookmark: nil, bookmarkFailed: false))
+        #expect(FileManager.default.fileExists(atPath: home.appendingPathComponent("Luneta").path))
     }
 
     @Test func aWorkingBookmarkWinsOverTheDefault() throws {
-        let launch = try ImageFolder.openAtLaunch(bookmark: ImageFolder.bookmark(for: chosen), defaultFolder: pictures)
+        let launch = try ImageFolder.openAtLaunch(bookmark: ImageFolder.bookmark(for: chosen), defaultFolder: home)
         #expect(launch.folder.resolvingSymlinksInPath().path == chosen.resolvingSymlinksInPath().path)
         #expect(!launch.bookmarkFailed)
-        #expect(!FileManager.default.fileExists(atPath: pictures.path))
+        #expect(!FileManager.default.fileExists(atPath: home.path))
     }
 
     @Test func aBookmarkToADeletedFolderFallsBackToTheDefault() throws {
         let bookmark = try ImageFolder.bookmark(for: chosen)
         try FileManager.default.removeItem(at: chosen)
-        let launch = try ImageFolder.openAtLaunch(bookmark: bookmark, defaultFolder: pictures)
-        #expect(launch == ImageFolder.Launch(folder: pictures, refreshedBookmark: nil, bookmarkFailed: true))
+        let launch = try ImageFolder.openAtLaunch(bookmark: bookmark, defaultFolder: home)
+        #expect(launch == ImageFolder.Launch(folder: home, refreshedBookmark: nil, bookmarkFailed: true))
     }
 
     @Test func launchThrowsWhenTheDefaultFolderCannotHoldImages() throws {
-        try FileManager.default.createDirectory(at: pictures, withIntermediateDirectories: true)
-        try Data().write(to: pictures.appendingPathComponent("Luneta"))
-        #expect(throws: (any Error).self) { try ImageFolder.openAtLaunch(bookmark: nil, defaultFolder: pictures) }
+        try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
+        try Data().write(to: home.appendingPathComponent("Luneta"))
+        #expect(throws: (any Error).self) { try ImageFolder.openAtLaunch(bookmark: nil, defaultFolder: home) }
     }
 
     @Test func imagesGoToLunetasOwnSubfolder() throws {

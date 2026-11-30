@@ -42,16 +42,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).first { $0.processIdentifier != getpid() }
     }
 
-    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        // The confirmation would open behind the overlay, which sits above alerts.
-        if model.isAnnotating { model.stopAnnotating() }
-        return model.confirmQuit() ? .terminateNow : .terminateCancel
-    }
-
-    func applicationWillTerminate(_ notification: Notification) {
-        model.clear()
-    }
-
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         showPanel()
         return false
@@ -143,7 +133,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
             .keyEquivalentModifierMask = [.command, .shift]
         menu.addItem(withTitle: "Copy images", action: #selector(copyImages), keyEquivalent: "")
         menu.addItem(.separator())
-        menu.addItem(withTitle: "Clear session…", action: #selector(clearSession), keyEquivalent: "")
+        menu.addItem(withTitle: "New session", action: #selector(newSession), keyEquivalent: "")
         menu.addItem(.separator())
         menu.addItem(withTitle: "Change folder…", action: #selector(changeFolder), keyEquivalent: "")
         menu.addItem(.separator())
@@ -191,7 +181,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         switch menuItem.action {
         case #selector(copyPrompt): model.canCopyPrompt
         case #selector(copyImages): !model.session.annotations.isEmpty
-        case #selector(clearSession): model.session.contentSummary != nil
+        case #selector(newSession): !model.session.isEmpty
         default: true
         }
     }
@@ -204,7 +194,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     @objc private func toggleAnnotating() { model.toggleAnnotating() }
     @objc private func copyPrompt() { model.copyPrompt() }
     @objc private func copyImages() { model.copyImages(model.session.annotations) }
-    @objc private func clearSession() { model.requestClear() }
+    @objc private func newSession() { model.newSession() }
     @objc private func changeFolder() { model.chooseImageFolder() }
 
     private func annotatingChanged(_ annotating: Bool) {

@@ -1,6 +1,6 @@
 import Foundation
 
-/// The folder for images: Pictures by default, or one the person chose, kept across launches by a security-scoped bookmark.
+/// The folder for images: the home folder by default, or one the person chose, kept across launches by a security-scoped bookmark.
 /// Luneta writes only inside a subfolder of its own there, because the folder may hold the person's files.
 public enum ImageFolder {
     public static let subfolderName = "Luneta"

@@ -7,13 +7,12 @@ import Testing
 /// The owner's build crashed with "Index out of range" when the annotation of a comment being edited went away.
 @MainActor
 struct AnnotationRowTests {
-    @Test(arguments: [false, true]) func emptyingTheSessionWhileEditingACommentDoesNotCrash(clearing: Bool) throws {
+    @Test(arguments: [false, true]) func emptyingTheSessionWhileEditingACommentDoesNotCrash(startingNew: Bool) throws {
         let model = AppModel()
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         defer { try? FileManager.default.removeItem(at: root) }
         model.session.setRoot(root)
         let annotation = try model.session.addAnnotation(png: Data([0x89]), comment: "First")
-        defer { try? model.session.clear() }
         let view = NSHostingView(rootView: PanelView(model: model))
         let window = NSWindow(contentRect: CGRect(x: -5000, y: -5000, width: 360, height: 560), styleMask: [.titled],
                               backing: .buffered, defer: false)
@@ -37,7 +36,7 @@ struct AnnotationRowTests {
         try #require(window.firstResponder as? NSTextView).insertText(" edited", replacementRange: NSRange(location: 5, length: 0))
         #expect(model.session.annotations.first?.comment == "First edited")
 
-        if clearing { model.clear() } else { model.remove(annotation.id) }
+        if startingNew { model.newSession() } else { model.remove(annotation.id) }
         settle()
         window.makeFirstResponder(nil)
         settle()

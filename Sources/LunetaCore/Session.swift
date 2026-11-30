@@ -10,7 +10,7 @@ public struct Annotation: Identifiable, Equatable, Sendable {
     public var imageSize: ImageSize?
 
     /// One window under the marquee, as recorded from the screen.
-    public struct Source: Equatable, Sendable {
+    public struct Source: Equatable, Sendable, Encodable {
         public let app: String
         public let window: String?
 
@@ -29,7 +29,7 @@ public struct Annotation: Identifiable, Equatable, Sendable {
         }
     }
 
-    public struct ImageSize: Equatable, Sendable {
+    public struct ImageSize: Equatable, Sendable, Encodable {
         public let width: Int
         public let height: Int
         public let pixelsPerPoint: Double
@@ -56,7 +56,7 @@ public struct Annotation: Identifiable, Equatable, Sendable {
 }
 
 /// One prompt being composed: the overall note plus ordered screen annotations.
-/// Images live only in session folders this session named, which `clear()` deletes.
+/// Each session keeps its images, `session.json` and the last copied prompt in its own folder, and Luneta never deletes the folder.
 @MainActor
 @Observable
 public final class Session {
@@ -64,25 +64,37 @@ public final class Session {
         public var errorDescription: String? { "No folder is chosen for images." }
     }
 
-    public var note = ""
-    public var annotations: [Annotation] = []
-    /// Where the next capture goes; nil until a root is set.
+    public var note = "" {
+        didSet { save() }
+    }
+    public private(set) var annotations: [Annotation] = []
+    /// Where this session's files go; nil until a root is set. Created at the first write.
     public private(set) var folder: URL?
+    /// Why the last write of `session.json` failed; nil once a write succeeds.
+    public private(set) var saveError: String?
 
     private var root: URL?
-    /// Folders of earlier roots, which may still hold this session's images.
-    private var earlierFolders: [URL] = []
     private var captureCount = 0
 
     public init(root: URL? = nil) {
         if let root { setRoot(root) }
     }
 
-    /// Later captures go to a new session folder in `root`; images already saved stay where they are until `clear()`.
+    /// Starts a new session in `root`. The current session's folder stays as it is.
     public func setRoot(_ root: URL) {
-        if let folder { earlierFolders.append(folder) }
         self.root = root
-        folder = Self.newFolder(in: root)
+        startNew()
+    }
+
+    /// Starts an empty session in a new folder. The current session's folder stays as it is.
+    public func startNew() {
+        // Reset before the note, so its didSet writes nothing into the old folder.
+        folder = nil
+        annotations = []
+        captureCount = 0
+        note = ""
+        saveError = nil
+        folder = root.map { Self.newFolder(in: $0, at: Date()) }
     }
 
     @discardableResult
@@ -97,12 +109,14 @@ public final class Session {
         try png.write(to: url, options: .atomic)
         let annotation = Annotation(id: UUID(), imageURL: url, comment: comment, sources: sources, imageSize: imageSize)
         annotations.append(annotation)
+        save()
         return annotation
     }
 
     public func remove(_ id: UUID) throws {
         guard let index = annotations.firstIndex(where: { $0.id == id }) else { return }
         let removed = annotations.remove(at: index)
+        save()
         try FileManager.default.removeItem(at: removed.imageURL)
     }
 
@@ -110,66 +124,82 @@ public final class Session {
     public func setComment(_ comment: String, of id: UUID) {
         guard let index = annotations.firstIndex(where: { $0.id == id }) else { return }
         annotations[index].comment = comment
+        save()
     }
 
     /// Drops the app and window lines of one annotation, so its prompt carries no screen text.
     public func removeSources(of id: UUID) {
         guard let index = annotations.firstIndex(where: { $0.id == id }) else { return }
         annotations[index].sources = []
-    }
-
-    /// Deletes every file of this session and starts an empty one.
-    /// The state is reset only after the folder is gone, so a failed delete stays visible.
-    public func clear() throws {
-        // Luneta moved on from an earlier root because it could not write there, so it may not be able to delete there either,
-        // and a failure must not leave the session impossible to clear.
-        for folder in earlierFolders { try? FileManager.default.removeItem(at: folder) }
-        if let folder, FileManager.default.fileExists(atPath: folder.path) {
-            try FileManager.default.removeItem(at: folder)
-        }
-        note = ""
-        annotations = []
-        captureCount = 0
-        earlierFolders = []
-        folder = root.map(Self.newFolder)
-    }
-
-    /// Deletes session folders a run that ended in a crash left in `root`, and nothing else there:
-    /// `root` is inside a folder the person chose, which may hold their own files.
-    public static func removeLeftovers(in root: URL) throws {
-        let entries = (try? FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)) ?? []
-        for entry in entries where isSessionFolderName(entry.lastPathComponent) {
-            try FileManager.default.removeItem(at: entry)
-        }
-    }
-
-    static func isSessionFolderName(_ name: String) -> Bool {
-        name.hasPrefix(prefix) && UUID(uuidString: String(name.dropFirst(prefix.count))) != nil
+        save()
     }
 
     public var prompt: String {
         PromptBuilder.build(note: note, annotations: annotations)
     }
 
-    /// What clearing this session would delete, for confirmations; nil when there is nothing to lose.
-    public var contentSummary: String? {
-        let hasNote = !note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        let images = switch annotations.count {
-        case 0: nil as String?
-        case 1: "1 annotation with its image"
-        case let count: "\(count) annotations with their images"
-        }
-        return switch (hasNote, images) {
-        case (true, let images?): "the note and \(images)"
-        case (true, nil): "the note"
-        case (false, let images?): images
-        case (false, nil): nil
+    public var isEmpty: Bool {
+        annotations.isEmpty && note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    /// Keeps `text`, the prompt just copied, as `prompt.txt` beside the images it points at.
+    public func savePrompt(_ text: String) throws {
+        guard let folder else { throw NoFolder() }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try Data(text.utf8).write(to: folder.appendingPathComponent(Self.promptFile), options: .atomic)
+    }
+
+    public static let recordFile = "session.json"
+    public static let promptFile = "prompt.txt"
+
+    /// Writes `session.json`, so the session can be read back after Luneta quits or crashes.
+    /// A session that has never held anything gets no folder.
+    private func save() {
+        guard let folder, !(isEmpty && !FileManager.default.fileExists(atPath: folder.path)) else { return }
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+            try encoder.encode(Record(self)).write(to: folder.appendingPathComponent(Self.recordFile), options: .atomic)
+            saveError = nil
+        } catch {
+            saveError = "Could not save the session: \(error.localizedDescription)"
         }
     }
 
-    private static let prefix = "session-"
+    /// `image` is the file name inside the session folder, so the record still matches after the folder moves.
+    private struct Record: Encodable {
+        struct Capture: Encodable {
+            let image: String
+            let comment: String
+            let sources: [Annotation.Source]
+            let imageSize: Annotation.ImageSize?
+        }
 
-    private static func newFolder(in root: URL) -> URL {
-        root.appendingPathComponent(prefix + UUID().uuidString, isDirectory: true)
+        let note: String
+        let annotations: [Capture]
+
+        @MainActor init(_ session: Session) {
+            note = session.note
+            annotations = session.annotations.map {
+                Capture(image: $0.imageURL.lastPathComponent, comment: $0.comment, sources: $0.sources, imageSize: $0.imageSize)
+            }
+        }
+    }
+
+    /// `session-` plus the local time, so folders sort by when they started; a suffix only when that name is taken.
+    static func newFolder(in root: URL, at date: Date) -> URL {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.dateFormat = "yyyy-MM-dd-HHmmss"
+        let name = "session-" + formatter.string(from: date)
+        var folder = root.appendingPathComponent(name, isDirectory: true)
+        var suffix = 1
+        while FileManager.default.fileExists(atPath: folder.path) {
+            suffix += 1
+            folder = root.appendingPathComponent("\(name)-\(suffix)", isDirectory: true)
+        }
+        return folder
     }
 }

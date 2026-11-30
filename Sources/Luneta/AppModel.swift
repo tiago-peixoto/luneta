@@ -24,8 +24,6 @@ final class AppModel {
     private(set) var copyFeedback: CopyFeedback?
 
     @ObservationIgnored var onAnnotatingChange: (Bool) -> Void = { _ in }
-    /// Set once the user has agreed to lose the session, so quitting does not ask twice.
-    @ObservationIgnored var quitConfirmed = false
     @ObservationIgnored private lazy var overlay = SelectionOverlay(
         onSelect: { [weak self] rect, screen in self?.capture(rect, on: screen) },
         onCommit: { [weak self] comment in self?.commit(comment) },
@@ -34,9 +32,8 @@ final class AppModel {
     /// The capture of the current selection, saved only when its comment is committed.
     @ObservationIgnored private var pendingCapture: Task<(png: Data, size: Annotation.ImageSize, sources: [Annotation.Source]), Error>?
     @ObservationIgnored private var feedbackReset: Task<Void, Never>?
-    /// Folders the person chose, the current one last. Access to a replaced folder is held until Clear,
-    /// which deletes the session's images there.
-    @ObservationIgnored private var chosenFolders: [URL] = []
+    /// The folder whose security-scoped access is held, released when another folder replaces it.
+    @ObservationIgnored private var accessedFolder: URL?
     /// The open panel is up, so the shortcut or the menu must not open a second one.
     @ObservationIgnored private var isChoosingFolder = false
 
@@ -114,25 +111,23 @@ final class AppModel {
         }
     }
 
-    /// Opens the folder chosen with Change folder, or Pictures, and asks for a folder only when Luneta can write in neither.
+    /// Opens the folder chosen with Change folder, or the default folder, and asks for a folder only when Luneta can write in neither.
     func openImageFolder() {
-        let pictures = Self.homeFolder.appendingPathComponent("Pictures", isDirectory: true)
+        // The images go to ~/Luneta, the one folder the sandbox exception in Luneta.entitlements opens.
+        let defaultFolder = Self.homeFolder
+        let defaultImages = "~/\(ImageFolder.subfolderName)"
         do {
             // The bookmark stays saved when it fails, so a folder on a disk that is not connected works again once it is.
             let launch = try ImageFolder.openAtLaunch(
-                bookmark: UserDefaults.standard.data(forKey: Self.folderBookmarkKey), defaultFolder: pictures
+                bookmark: UserDefaults.standard.data(forKey: Self.folderBookmarkKey), defaultFolder: defaultFolder
             )
             try use(launch.folder, bookmark: launch.refreshedBookmark)
-            if launch.bookmarkFailed { status = "Chosen folder not found. Saving to Pictures/\(ImageFolder.subfolderName)." }
-        } catch {
-            let problem = "Luneta cannot save captures in \(pictures.path): \(error.localizedDescription)"
-            if !chooseImageFolder(problem: problem) { status = Self.noFolderStatus }
-        }
-        // At launch, before this run saved anything, so every session folder there is left from a crash.
-        if let images = session.folder?.deletingLastPathComponent() {
-            do { try Session.removeLeftovers(in: images) } catch {
-                status = "Could not delete images left from an earlier session: \(error.localizedDescription)"
+            if launch.bookmarkFailed {
+                status = "Chosen folder not found. Saving to \(defaultImages)."
             }
+        } catch {
+            let problem = "Luneta cannot save captures in \(defaultImages): \(error.localizedDescription)"
+            if !chooseImageFolder(problem: problem) { status = Self.noFolderStatus }
         }
     }
 
@@ -164,19 +159,20 @@ final class AppModel {
         }
     }
 
-    /// Sends later captures to Luneta's subfolder in `folder`, and stores `bookmark` when there is a new one.
+    /// Starts a new session in Luneta's subfolder in `folder`, and stores `bookmark` when there is a new one.
     private func use(_ folder: URL, bookmark: Data?) throws {
         let images = try ImageFolder.imagesFolder(in: folder)
         if let bookmark { UserDefaults.standard.set(bookmark, forKey: Self.folderBookmarkKey) }
-        chosenFolders.append(folder)
         session.setRoot(images)
+        accessedFolder?.stopAccessingSecurityScopedResource()
+        accessedFolder = folder
     }
 
     static let noFolderStatus = "Choose a folder for captures to annotate."
 
     static let folderAdvice = """
         Luneta saves captures in a folder named \(ImageFolder.subfolderName) inside the folder you choose. \
-        Coding agents and other apps can read them there until Luneta deletes them on Clear, quit or the next launch.
+        Luneta keeps every session there, and coding agents and other apps can read it.
         Choose a folder outside Desktop and Documents that iCloud Drive, Dropbox or a backup tool does not sync, \
         or that tool uploads your captures.
         """
@@ -190,53 +186,21 @@ final class AppModel {
         do { try session.remove(id) } catch { status = "Could not delete the image: \(error.localizedDescription)" }
     }
 
-    func clear() {
-        do {
-            try session.clear()
-            chosenFolders.dropLast().forEach { $0.stopAccessingSecurityScopedResource() }
-            chosenFolders = Array(chosenFolders.suffix(1))
-            status = nil
-            feedbackReset?.cancel()
-            copyFeedback = nil
-        } catch {
-            status = "Could not delete the session's images: \(error.localizedDescription)"
-        }
-    }
-
-    func requestClear() {
-        if confirmDeletingSession(title: "Clear this session?", verb: "Clearing", button: "Clear Session") { clear() }
-    }
-
-    /// Explains what quitting deletes and asks to go ahead; true when there is nothing to lose.
-    func confirmQuit(reopening: Bool = false) -> Bool {
-        quitConfirmed = quitConfirmed || confirmDeletingSession(
-            title: reopening ? "Quit and reopen Luneta?" : "Quit Luneta?",
-            verb: "Quitting", button: reopening ? "Quit and Reopen" : "Quit"
-        )
-        return quitConfirmed
-    }
-
-    private func confirmDeletingSession(title: String, verb: String, button: String) -> Bool {
-        guard let summary = session.contentSummary else { return true }
-        let alert = NSAlert()
-        alert.alertStyle = .warning
-        alert.messageText = title
-        alert.informativeText = "\(verb) deletes \(summary)."
-        if !session.annotations.isEmpty {
-            alert.informativeText += " A prompt you already pasted will point at images that no longer exist."
-        }
-        alert.addButton(withTitle: button).hasDestructiveAction = true
-        alert.addButton(withTitle: "Cancel")
-        NSApp.activate()
-        return alert.runModal() == .alertFirstButtonReturn
+    func newSession() {
+        session.startNew()
+        status = nil
+        feedbackReset?.cancel()
+        copyFeedback = nil
     }
 
     var canCopyPrompt: Bool { !session.prompt.isEmpty }
 
     func copyPrompt(to pasteboard: NSPasteboard = .general) {
         guard canCopyPrompt else { return }
-        Clipboard.write(text: session.prompt, to: pasteboard)
+        let prompt = session.prompt
+        Clipboard.write(text: prompt, to: pasteboard)
         showFeedback(.prompt)
+        do { try session.savePrompt(prompt) } catch { status = "Could not save the prompt: \(error.localizedDescription)" }
     }
 
     func copyImages(_ annotations: [Annotation], to pasteboard: NSPasteboard = .general) {
@@ -261,8 +225,6 @@ final class AppModel {
 
     /// A new Screen Recording grant reaches only a new process.
     func quitAndReopen() {
-        // Asked before the reopen helper starts, so declining leaves no helper waiting to relaunch later.
-        guard confirmQuit(reopening: true) else { return }
         let reopen = Process()
         reopen.executableURL = URL(fileURLWithPath: "/bin/sh")
         // Waits until this process is gone, so the new one can register the hot key.
@@ -273,7 +235,6 @@ final class AppModel {
         do {
             try reopen.run()
         } catch {
-            quitConfirmed = false
             status = "Could not reopen Luneta: \(error.localizedDescription). Quit it and open it again."
             return
         }

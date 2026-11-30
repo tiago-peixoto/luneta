@@ -48,33 +48,38 @@ A value Luneta could not read, such as a window with no title, leaves out its li
 Its button confirms with "Copied · text only".
 It carries no images, because with images beside it a rich text field pastes only the images and drops the prompt.
 The image paths are for agents that can read files on this Mac, such as a coding agent in a terminal.
-Luneta saves the images in `~/Pictures/Luneta`, where an agent in a terminal can read them without a macOS prompt.
+Luneta saves the images in `~/Luneta`, where an agent in a terminal can read them without a macOS prompt.
 To use another folder, choose Change folder… in the panel's … menu or the menu bar menu.
 Luneta then saves images in a folder named `Luneta` that it creates inside the folder you choose, and remembers it across launches.
 Choose a folder outside Desktop and Documents, because macOS may ask before an agent reads files there.
 Also avoid a folder that iCloud Drive, Dropbox or a backup tool syncs, because that tool would upload your images.
-If the folder you chose is deleted, or is on a disk that is not connected, Luneta says so and saves in `~/Pictures/Luneta` until it is back.
+If the folder you chose is deleted, or is on a disk that is not connected, Luneta says so and saves in `~/Luneta` until it is back.
 A capture Luneta could not save waits until you choose a folder or discard it.
 Copy images, in the panel's … menu and the menu bar menu, replaces the clipboard, including a copied prompt, with one item per image, each as PNG data and as its file.
 The line under the heading confirms with the number of images copied.
 The receiving app decides which images and which form it takes.
 To copy a single image, use Copy image in its row's … menu.
 
-Clear session, next to Copy prompt and in the menu bar menu, deletes the note, the annotations and the session folder with all its images.
-Before it does, Luneta says what it will delete and asks.
-Quitting deletes the same, so Luneta asks before quitting too.
-Clear or quit only after the agent has read the images, because the prompt points at those files.
+Each session has its own folder, named `session-` and the local date and time it started, such as `session-2026-11-30-090507`.
+The folder holds the images, `session.json` and `prompt.txt`.
+`session.json` holds the note and, for each annotation, its image file name, comment, app and window, and image size.
+Luneta rewrites it after every change, so a session survives a crash.
+`prompt.txt` holds the last prompt copied with Copy prompt.
+New session, next to Copy prompt and in the menu bar menu, starts an empty session in a new folder.
+The earlier session's folder stays as it is, and so does every session's folder when Luneta quits.
+Changing the folder also starts a new session, in the new folder.
+Deleting an annotation from its row's … menu deletes its image.
+Luneta deletes nothing else: to remove old sessions, delete their folders in Finder.
 
 ## Privacy
 
 Luneta never sends your screenshots, notes or comments anywhere.
 Luneta makes no network calls, sends no analytics and has no auto-update.
 The app runs in the macOS App Sandbox without the network entitlement, so macOS itself refuses any outgoing connection.
-Outside its own container, the sandbox lets it read and write only in the Pictures folder and a folder you choose with Change folder….
-Images are written only to session folders inside the `Luneta` folder that Luneta creates there.
-Clear and quitting the app delete the session folder, and launching the app deletes session folders a crash left behind.
-Luneta never deletes anything else in Pictures or in the folder you chose.
-Until Luneta deletes them, coding agents and other apps on this Mac can read the images.
+Outside its own container, the sandbox lets it read and write only in `~/Luneta` and a folder you choose with Change folder….
+Images, notes and comments are written only to session folders inside `~/Luneta`, or inside the `Luneta` folder Luneta creates in the folder you chose.
+Luneta keeps them until you delete them, and deletes only the image of an annotation you delete.
+Coding agents and other apps on this Mac can read them.
 If you choose a folder that iCloud Drive, Dropbox or a backup tool syncs, that tool uploads your images.
 Captures leave out only the selection overlay, so Luneta's panel appears in an image like any other window.
 
@@ -85,7 +90,7 @@ The first time annotation mode starts, macOS asks for it.
 If it is missing, the panel shows a Screen access page with Open Settings and Quit and reopen.
 Open Settings goes to Privacy & Security, Screen & System Audio Recording, where you turn on Luneta.
 macOS applies the permission only after Luneta restarts, so after you grant it, choose Quit and reopen.
-Copy prompt, Copy images and Clear session stay available on that page, and Return to the session goes back to the note and annotations.
+Copy prompt, Copy images and New session stay available on that page, and Return to the session goes back to the note and annotations.
 `scripts/build-app.sh` signs with the first Apple Development certificate in your keychain, and the permission then survives rebuilds.
 To get one, sign in with your Apple ID in Xcode, Settings, Accounts, and choose Manage Certificates.
 Without one, the script signs ad hoc, and macOS ties the permission to that exact binary: after each rebuild, grant it again.
