@@ -1,0 +1,18 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-build:
+    # actool must come from Xcode 26 to compile Resources/Luneta.icon, and macos-26 defaults to Xcode 26.
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v7
+      - run: swift test
+      - run: scripts/build-app.sh

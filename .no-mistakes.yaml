@@ -1,2 +1,2 @@
-# Luneta has no GitHub checks: its tests run on the owner's Mac.
-no_ci: true
+pr:
+  publish_intent: false
