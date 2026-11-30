@@ -28,7 +28,8 @@ Otherwise the new copy says where the other copy runs from and quits.
 swift test
 ```
 
-The repository has no hosted CI yet, so run `swift test` on your Mac before you open a pull request.
+GitHub Actions runs `swift test` and `scripts/build-app.sh` on every pull request.
+Still run `swift test` on your Mac before you open a pull request.
 
 ## Pull requests
 
