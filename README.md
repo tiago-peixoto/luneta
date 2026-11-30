@@ -23,17 +23,6 @@ Each release also has a `.sha256` file.
 To check that your download matches the file on the Releases page, run `shasum -a 256` on the DMG and compare the result with the `.sha256` file.
 A matching checksum shows the file is unchanged, not who built it.
 
-### Homebrew
-
-```sh
-brew tap tiago-peixoto/tap
-brew trust --cask tiago-peixoto/tap/luneta
-brew install --cask tiago-peixoto/tap/luneta
-```
-
-Homebrew runs code only from taps and casks you trust, so `brew trust` comes before the install.
-Homebrew still marks the download as quarantined, so macOS blocks the first open as it does for the DMG.
-
 ### Open Luneta the first time
 
 1. Open Luneta from Applications.
@@ -60,7 +49,7 @@ Copy prompt, Copy images and New session stay available on that page, and Return
 
 Luneta does not check for updates.
 New versions are listed on [luneta.dev](https://luneta.dev) and the Releases page.
-To update, download the new DMG and replace Luneta in Applications, or run `brew upgrade --cask luneta`.
+To update, download the new DMG and replace Luneta in Applications.
 
 Each new version is a different app to macOS, because Luneta's signature names no developer.
 So after each update:
@@ -163,7 +152,7 @@ Captures leave out only the selection overlay, so Luneta's panel appears in an i
 About Luneta, in the Luneta menu, shows the version, a short form of this privacy text and the MIT licence.
 
 Other software connects when you get Luneta, not Luneta itself.
-Your browser or Homebrew downloads Luneta from GitHub, which sees your IP address.
+Your browser downloads Luneta from GitHub, which sees your IP address.
 When you first open Luneta, macOS checks it with Apple for known malware.
 
 ## Build from source
