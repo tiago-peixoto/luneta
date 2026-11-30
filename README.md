@@ -16,7 +16,7 @@ Luneta has no automatic updates, and after each update you repeat some of these 
 
 ### Download
 
-1. Download the latest DMG (disk image) from [luneta.dev](https://luneta.dev) or the [Releases page](https://github.com/tiago-peixoto/luneta/releases/latest).
+1. Download [Luneta.dmg](https://github.com/tiago-peixoto/luneta/releases/latest/download/Luneta.dmg), the disk image of the latest release, from [luneta.dev](https://luneta.dev) or the [Releases page](https://github.com/tiago-peixoto/luneta/releases/latest).
 2. Open the DMG and drag Luneta to Applications.
 
 Each release also has a `.sha256` file.
