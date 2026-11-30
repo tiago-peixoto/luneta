@@ -175,6 +175,58 @@ final class SessionTests {
         #expect(second.imageURL.deletingLastPathComponent().deletingLastPathComponent().lastPathComponent == "second")
     }
 
+    @Test func aRootChosenAfterTheFolderIsGoneKeepsTheSession() throws {
+        let session = Session(root: root.appendingPathComponent("ejected"))
+        session.note = "Before"
+        let first = try session.addAnnotation(png: png, comment: "Look here")
+        let oldFolder = try #require(session.folder)
+        try FileManager.default.removeItem(at: oldFolder)
+        try Data().write(to: oldFolder)
+        session.note = "Typed after the disk left"
+        #expect(throws: (any Error).self) { try session.addAnnotation(png: png) }
+        #expect(session.saveError != nil)
+
+        session.setRoot(root.appendingPathComponent("recovered"))
+        let folder = try #require(session.folder)
+        #expect(folder.deletingLastPathComponent().lastPathComponent == "recovered")
+        #expect(session.note == "Typed after the disk left")
+        #expect(session.annotations.map(\.id) == [first.id])
+        #expect(session.saveError == nil)
+        let saved = try record(in: folder)
+        #expect(saved["note"] as? String == "Typed after the disk left")
+        let captures = try #require(saved["annotations"] as? [[String: Any]])
+        #expect(captures.first?["image"] as? String == first.imageURL.path)
+    }
+
+    @Test func aRootChosenAfterAFailedWriteCopiesTheImagesThere() throws {
+        let session = Session(root: root.appendingPathComponent("first"))
+        let first = try session.addAnnotation(png: png, comment: "Look here")
+        let record = try #require(session.folder).appendingPathComponent(Session.recordFile)
+        try FileManager.default.removeItem(at: record)
+        try FileManager.default.createDirectory(at: record, withIntermediateDirectories: true)
+        session.note = "Unsaved"
+        #expect(session.saveError != nil)
+
+        session.setRoot(root.appendingPathComponent("second"))
+        let folder = try #require(session.folder)
+        let moved = try #require(session.annotations.first)
+        #expect(moved.imageURL == folder.appendingPathComponent("capture-1.png"))
+        #expect(try Data(contentsOf: moved.imageURL) == png)
+        #expect(FileManager.default.fileExists(atPath: first.imageURL.path))
+        let captures = try #require(try self.record(in: folder)["annotations"] as? [[String: Any]])
+        #expect(captures.first?["image"] as? String == "capture-1.png")
+        #expect(try session.addAnnotation(png: png).imageURL.lastPathComponent == "capture-2.png")
+    }
+
+    @Test func aRootChosenWhenThereWasNoneKeepsTheNote() throws {
+        let session = Session()
+        session.note = "Typed before any folder"
+        session.setRoot(root)
+        let folder = try #require(session.folder)
+        #expect(session.note == "Typed before any folder")
+        #expect(try record(in: folder)["note"] as? String == "Typed before any folder")
+    }
+
     private func record(in folder: URL) throws -> [String: Any] {
         let data = try Data(contentsOf: folder.appendingPathComponent(Session.recordFile))
         return try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])

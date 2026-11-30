@@ -159,7 +159,7 @@ final class AppModel {
         }
     }
 
-    /// Starts a new session in `folder`, and stores `bookmark` when there is a new one.
+    /// Sets `folder` as the session root, and stores `bookmark` when there is a new one.
     private func use(_ folder: URL, bookmark: Data?) {
         if let bookmark { UserDefaults.standard.set(bookmark, forKey: Self.folderBookmarkKey) }
         session.setRoot(folder)

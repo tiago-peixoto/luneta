@@ -68,6 +68,7 @@ Luneta rewrites it after every change, so a session survives a crash.
 New session, next to Copy prompt and in the menu bar menu, starts an empty session in a new folder.
 The earlier session's folder stays as it is, and so does every session's folder when Luneta quits.
 Changing the folder also starts a new session, in the new folder.
+When Luneta could not save the current session, the new folder takes it over instead, so text that was never saved is kept.
 Deleting an annotation from its row's … menu deletes its image.
 Luneta deletes nothing else: to remove old sessions, delete their folders in Finder.
 

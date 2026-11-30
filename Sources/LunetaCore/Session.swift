@@ -81,9 +81,21 @@ public final class Session {
     }
 
     /// Starts a new session in `root`. The current session's folder stays as it is.
+    /// A session that has no folder or whose last write failed moves into a new folder in `root` instead, so its unsaved text survives.
     public func setRoot(_ root: URL) {
         self.root = root
-        startNew()
+        guard folder == nil || saveError != nil else { return startNew() }
+        let folder = Self.newFolder(in: root, at: Date())
+        self.folder = folder
+        saveError = nil
+        if !annotations.isEmpty { try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true) }
+        // An image that cannot be copied, such as one on a disk that is gone, keeps its old path.
+        annotations = annotations.map { old in
+            let copy = folder.appendingPathComponent(old.imageURL.lastPathComponent)
+            guard (try? FileManager.default.copyItem(at: old.imageURL, to: copy)) != nil else { return old }
+            return Annotation(id: old.id, imageURL: copy, comment: old.comment, sources: old.sources, imageSize: old.imageSize)
+        }
+        save()
     }
 
     /// Starts an empty session in a new folder. The current session's folder stays as it is.
@@ -102,11 +114,16 @@ public final class Session {
         png: Data, comment: String = "", sources: [Annotation.Source] = [], imageSize: Annotation.ImageSize? = nil
     ) throws -> Annotation {
         guard let folder else { throw NoFolder() }
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         // Never reuse a number, so a removed capture's file name cannot point at a newer image.
         captureCount += 1
         let url = folder.appendingPathComponent("capture-\(captureCount).png")
-        try png.write(to: url, options: .atomic)
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try png.write(to: url, options: .atomic)
+        } catch {
+            saveError = "Could not save the capture: \(error.localizedDescription)"
+            throw error
+        }
         let annotation = Annotation(id: UUID(), imageURL: url, comment: comment, sources: sources, imageSize: imageSize)
         annotations.append(annotation)
         save()
@@ -168,6 +185,7 @@ public final class Session {
     }
 
     /// `image` is the file name inside the session folder, so the record still matches after the folder moves.
+    /// An image left outside the folder, because it could not be copied there, keeps its full path.
     private struct Record: Encodable {
         struct Capture: Encodable {
             let image: String
@@ -182,7 +200,9 @@ public final class Session {
         @MainActor init(_ session: Session) {
             note = session.note
             annotations = session.annotations.map {
-                Capture(image: $0.imageURL.lastPathComponent, comment: $0.comment, sources: $0.sources, imageSize: $0.imageSize)
+                Capture(
+                    image: $0.imageURL.deletingLastPathComponent().path == session.folder?.path ? $0.imageURL.lastPathComponent : $0.imageURL.path,
+                    comment: $0.comment, sources: $0.sources, imageSize: $0.imageSize)
             }
         }
     }
