@@ -154,7 +154,7 @@ Luneta never sends anything.
 It captures only the regions you select, and Luneta never uploads them.
 Luneta makes no network calls, sends no analytics, has no account and has no auto-update.
 The app runs in the macOS App Sandbox without the network entitlement, so macOS itself refuses any outgoing connection.
-Outside its own container, the sandbox lets it read and write only in `~/Luneta` and a folder you choose with Change folder….
+Outside its own container, the sandbox lets it read and write only in `~/Luneta`, a folder you choose with Change folder… and a file you choose with Save Report….
 Images, notes and comments are written only to session folders inside `~/Luneta`, or inside the folder you chose.
 Luneta keeps them until you delete them, and deletes only the image of an annotation you delete.
 Coding agents and other apps on this Mac can read them.
@@ -186,8 +186,8 @@ If another copy is open, for example an older build or the copy in Applications,
 
 ## Layout
 
-- `Sources/LunetaCore`: the session model (note, annotations, session folder), the image folder with its bookmark and the prompt builder, with no UI code.
-- `Sources/Luneta`: the app: panel, menu bar item, global shortcut, selection overlay, comment card and screen capture.
+- `Sources/LunetaCore`: the session model (note, annotations, session folder), the image folder with its bookmark, the prompt builder and the problem report, with no UI code.
+- `Sources/Luneta`: the app: panel, menu bar item, global shortcut, selection overlay, comment card, screen capture and Report a Problem….
   `Theme.swift` holds the Observatory colours, the heading font and the shared controls.
 - `Resources`: the app's `Info.plist`, sandbox entitlements and `Luneta.icon`, the layered app icon made for Icon Composer.
   `scripts/build-app.sh` compiles it with `actool` into `Assets.car`, plus a `Luneta.icns` fallback for macOS 15.
@@ -200,7 +200,13 @@ Page and HTML excerpts, file references, pasting directly into other apps, histo
 
 ## Support and licence
 
-Report bugs and ideas with the issue forms on [GitHub Issues](https://github.com/tiago-peixoto/luneta/issues).
+To report a bug, choose Help > Report a Problem… in Luneta.
+It shows a short report: your Luneta version, your macOS version and your Mac's chip type.
+The report never holds your screenshots, your notes or your comments.
+Open GitHub Issue opens the public bug report form in your browser with both versions filled in, and you pick the chip.
+Save Report… saves the report as a text file instead, which you can send any way you like.
+Luneta itself sends nothing, and it captures no crash reports.
+Report ideas, or a bug when Luneta does not open, with the issue forms on [GitHub Issues](https://github.com/tiago-peixoto/luneta/issues).
 Issues are public, so do not attach screenshots of private content.
 Report vulnerabilities privately, as `SECURITY.md` describes.
 
