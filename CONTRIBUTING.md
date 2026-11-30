@@ -17,6 +17,8 @@ open build/Luneta.app
 
 `scripts/build-app.sh` signs with the first Apple Development certificate in your keychain.
 Without one, it signs ad hoc, and macOS asks for the Screen Recording permission again after each rebuild.
+Set `CODE_SIGN_IDENTITY=-` to select ad hoc signing explicitly, as the public release workflow does.
+The build embeds Sparkle and verifies the signatures of the application and its nested helpers.
 
 Luneta runs as one copy at a time, because copies share one image folder and the Control-Option-A shortcut.
 Quit any other copy, for example an older build, before you open a new build.
