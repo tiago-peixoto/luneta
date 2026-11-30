@@ -1,0 +1,49 @@
+import AppKit
+
+/// The credits under the version in the standard About panel.
+enum About {
+    /// Every sentence must stay true for the app as built: a chosen folder may be synced, so nothing here says the images stay on this Mac.
+    static let privacy = """
+        Luneta never sends anything. It makes no network calls and has no auto-update. \
+        It runs in the App Sandbox without the network entitlement, so macOS itself refuses any outgoing connection.
+
+        Luneta keeps each session in its own folder, in ~/Luneta or directly in a folder you choose. \
+        Your coding agent reads the images there, and so can other apps. \
+        Luneta keeps every session's folder when you start a new session or quit.
+
+        If you choose a folder that iCloud Drive, Dropbox or a backup tool syncs, that tool uploads your images. \
+        Luneta never uploads them. Choose a folder that is not synced.
+        """
+
+    /// The text of LICENSE with its line wrapping removed, so the panel wraps it to its own width.
+    static let licence = """
+        MIT License
+
+        Copyright (c) 2026 Tiago Peixoto
+
+        Permission is hereby granted, free of charge, to any person obtaining a copy \
+        of this software and associated documentation files (the "Software"), to deal \
+        in the Software without restriction, including without limitation the rights \
+        to use, copy, modify, merge, publish, distribute, sublicense, and/or sell \
+        copies of the Software, and to permit persons to whom the Software is \
+        furnished to do so, subject to the following conditions:
+
+        The above copyright notice and this permission notice shall be included in all \
+        copies or substantial portions of the Software.
+
+        THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR \
+        IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, \
+        FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE \
+        AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER \
+        LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, \
+        OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE \
+        SOFTWARE.
+        """
+
+    static var credits: NSAttributedString {
+        NSAttributedString(string: privacy + "\n\n" + licence, attributes: [
+            .font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize),
+            .foregroundColor: NSColor.labelColor,
+        ])
+    }
+}

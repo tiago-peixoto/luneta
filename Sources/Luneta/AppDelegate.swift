@@ -96,9 +96,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         }
         let main = NSMenu()
         main.addItem(submenu("Luneta", [
+            ("About Luneta", #selector(showAbout), "", []),
             ("Hide Luneta", #selector(NSApplication.hide(_:)), "h", .command),
             ("Quit Luneta", #selector(NSApplication.terminate(_:)), "q", .command),
         ]))
+        main.items[0].submenu?.insertItem(.separator(), at: 1)
         main.addItem(submenu("Edit", [
             ("Undo", Selector(("undo:")), "z", .command),
             ("Redo", Selector(("redo:")), "z", [.command, .shift]),
@@ -202,6 +204,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         if model.isAnnotating { model.stopAnnotating() }
         ReportProblem.present()
     }
+    @objc func showAbout() { NSApp.orderFrontStandardAboutPanel(options: [.credits: About.credits]) }
 
     private func annotatingChanged(_ annotating: Bool) {
         statusItem.button?.image = Self.statusImage(annotating: annotating)
