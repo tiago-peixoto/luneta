@@ -10,7 +10,7 @@ enum ReportProblem {
         let version = info["CFBundleShortVersionString"] as? String ?? "unknown"
         let build = info["CFBundleVersion"] as? String ?? "unknown"
         let os = ProcessInfo.processInfo.operatingSystemVersion
-        // hw.optional.arm64 also reads 1 for an Intel build running under Rosetta, which compile-time checks would miss.
+        // hw.optional.arm64 also reads 1 for an Intel build running under Rosetta, where `#if arch(arm64)` would say Intel.
         var arm64: Int32 = 0
         var size = MemoryLayout<Int32>.size
         let appleSilicon = sysctlbyname("hw.optional.arm64", &arm64, &size, nil, 0) == 0 && arm64 == 1
@@ -29,7 +29,7 @@ enum ReportProblem {
             This report holds your Luneta version, your macOS version and your Mac's chip type. \
             It never holds your screenshots, your notes or your comments. Luneta sends nothing.
 
-            Open GitHub Issue opens the issue form in your browser with these details filled in. \
+            Open GitHub Issue opens the issue form in your browser with both versions filled in, and you pick the chip. \
             GitHub publishes it only when you submit it, and issues on GitHub are public.
 
             Save Report saves it as a text file that you can send any way you like.

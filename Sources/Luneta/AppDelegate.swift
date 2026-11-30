@@ -197,7 +197,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     @objc private func copyImages() { model.copyImages(model.session.annotations) }
     @objc private func newSession() { model.newSession() }
     @objc private func changeFolder() { model.chooseImageFolder() }
-    @objc func reportProblem() { ReportProblem.present() }
+    @objc func reportProblem() {
+        // The alert would open behind the overlay, which sits above alerts.
+        if model.isAnnotating { model.stopAnnotating() }
+        ReportProblem.present()
+    }
 
     private func annotatingChanged(_ annotating: Bool) {
         statusItem.button?.image = Self.statusImage(annotating: annotating)
