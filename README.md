@@ -160,6 +160,7 @@ Luneta keeps them until you delete them, and deletes only the image of an annota
 Coding agents and other apps on this Mac can read them.
 If you choose a folder that iCloud Drive, Dropbox or a backup tool syncs, that tool uploads your images.
 Captures leave out only the selection overlay, so Luneta's panel appears in an image like any other window.
+About Luneta, in the Luneta menu, shows the version, a short form of this privacy text and the MIT licence.
 
 Other software connects when you get Luneta, not Luneta itself.
 Your browser or Homebrew downloads Luneta from GitHub, which sees your IP address.
