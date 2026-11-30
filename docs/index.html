@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Point at your screen. Tell your coding agent what needs changing. Luneta is a small, free Mac app for screenshots, comments and one useful prompt.">
+  <title>Luneta - A little scope for your big ideas.</title>
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script src="site.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header wrap">
+    <a class="brand" href="./" aria-label="Luneta home"><img src="mark.svg" alt="" width="36" height="36">luneta</a>
+    <nav aria-label="Main navigation">
+      <a href="#how">How it works</a>
+      <a href="#install">Get Luneta</a>
+      <button class="theme-toggle" type="button" hidden aria-label="Switch color theme">Theme</button>
+    </nav>
+  </header>
+  <main id="main" tabindex="-1">
+    <section class="hero wrap" aria-labelledby="hero-heading">
+      <div class="hero-copy">
+        <p class="eyebrow">A small Mac app. A clearer point.</p>
+        <h1 id="hero-heading">Less explaining.<br><em>More pointing.</em></h1>
+        <p class="intro">That button. That spacing. That thing over there.<br class="desktop-break"> Show your coding agent exactly what you mean.</p>
+        <div class="hero-actions"><a class="text-link" href="#how">Take a closer look <span aria-hidden="true">⊕</span></a><span class="availability">Free · Apple silicon · macOS 15+</span></div>
+      </div>
+      <div class="orbital" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="planet"></div><i class="moon moon-one"></i><i class="moon moon-two"></i><i class="moon moon-three"></i><i class="moon moon-four"></i><span class="orbit-label">a little perspective</span></div>
+      <figure class="hero-media media-frame">
+        <div class="media-label"><span>In the viewfinder</span><span>Screenshot placeholder</span></div>
+        <div class="still-stage">
+          <img src="media/still-placeholder.svg" width="1440" height="900" alt="Screenshot placeholder: Luneta’s panel beside a staged webpage, with two selected regions and comments.">
+          <div class="slot-label"><span class="scope-symbol" aria-hidden="true">⊕</span><strong>A small panel. The whole picture.</strong><span>Real app screenshot goes here</span><span class="dimensions">1440 × 900 px · 8:5</span></div>
+        </div>
+        <figcaption>Selected regions, your comments, one prompt. No interpretive dance required.</figcaption>
+      </figure>
+    </section>
+    <section id="how" class="workflow wrap" aria-labelledby="how-heading">
+      <div class="workflow-copy">
+        <p class="eyebrow">From “over there” to right here</p>
+        <h2 id="how-heading">Point. <br>Comment. <br><em>Carry on.</em></h2>
+        <ol class="steps">
+          <li><h3>Frame the bit that matters.</h3><p>Press <kbd>Control</kbd> + <kbd>Option</kbd> + <kbd>A</kbd> and drag a box over any part of your screen.</p></li>
+          <li><h3>Say what needs changing.</h3><p>Add a comment. Repeat as needed. Put the bigger picture in the overall note.</p></li>
+          <li><h3>Give your agent the context.</h3><p>Choose Copy prompt, then paste into a coding agent that can read files on your Mac.</p></li>
+        </ol>
+        <p class="fine-print">The prompt includes comments and image paths, not the images themselves. Copy images is available separately in the menu.</p>
+      </div>
+      <figure class="clip media-frame">
+        <div class="media-label"><span>A closer look</span><span>Silent clip placeholder</span></div>
+        <div class="clip-stage">
+          <img src="media/clip-placeholder.svg" width="1200" height="900" alt="Silent clip placeholder: select a region, comment, then copy the prompt." aria-describedby="clip-caption" loading="lazy">
+          <div class="slot-label"><span class="scope-symbol" aria-hidden="true">⊕</span><strong>One thought, made visible.</strong><span>Real app recording goes here</span><span class="dimensions">1200 × 900 px · 4:3 · 9 seconds</span></div>
+        </div>
+        <figcaption id="clip-caption">Select a region. Add “Give this button some breathing room.” Copy the prompt.</figcaption>
+      </figure>
+    </section>
+    <section id="privacy" class="privacy wrap" aria-labelledby="privacy-heading">
+      <div><p class="eyebrow">Small app. No audience.</p><h2 id="privacy-heading">Your screen.<br><em>Your business.</em></h2></div>
+      <div class="privacy-copy"><p>Luneta never sends anything.</p><p>It captures the regions you select. Luneta never uploads them.</p><p>Your images and notes go in <code>~/Luneta</code>, or a folder you choose. Other apps can read them. Synced folders can upload them.</p><p>What you paste into your coding agent follows that agent’s rules.</p><a class="text-link" href="https://github.com/tiago-peixoto/luneta">Read the code on GitHub</a></div>
+    </section>
+    <section id="install" class="install wrap" aria-labelledby="install-heading">
+      <div class="install-heading"><p class="eyebrow">Ready when you are</p><h2 id="install-heading">A little scope.<br><em>For your Mac.</em></h2><p>Free and open source, under the <a href="https://github.com/tiago-peixoto/luneta/blob/main/LICENSE">MIT licence</a>.</p><p>Apple silicon only.<br>macOS 15 or later.</p></div>
+      <div class="install-body">
+        <div class="notice"><h3>One macOS hurdle first.</h3><p>Luneta is not notarized by Apple. macOS blocks the first open. Here’s how to open it:</p>
+          <ol>
+            <li>After downloading, open <code>Luneta.dmg</code> and drag Luneta to Applications.</li>
+            <li>Open Luneta from Applications. Close the macOS warning.</li>
+            <li>Open System Settings &gt; Privacy &amp; Security. Under Security, click <strong>Open Anyway</strong>.</li>
+            <li>Enter your login password, then click OK. When the warning returns, click Open.</li>
+          </ol>
+          <p class="fine-print">Open Anyway is available for about an hour after the blocked attempt.</p>
+          <p><strong>After every update, macOS asks for Screen Recording again.</strong> You may need Open Anyway again, too.</p>
+        </div>
+        <a class="download" href="https://github.com/tiago-peixoto/luneta/releases/latest/download/Luneta.dmg">Download Luneta</a>
+        <p class="release-link"><a href="https://github.com/tiago-peixoto/luneta/releases">Release notes</a></p>
+        <details><summary>Allow screen capture</summary><p>Choose Annotate screen. In Luneta’s screen access panel, choose Open Settings.</p><p>Under Privacy &amp; Security &gt; Screen &amp; System Audio Recording, turn on Luneta. Return to Luneta and choose Quit and reopen.</p></details>
+        <details><summary>Update Luneta</summary><p>Quit Luneta. Download the new version and replace Luneta in Applications. Open it and allow Screen Recording again.</p><p>Luneta does not check for updates. Your sessions stay in their folders.</p></details>
+      </div>
+    </section>
+    <section id="support" class="support wrap"><h2>A little help?</h2><p>Use Help &gt; Report a Problem… in Luneta, or <a href="https://github.com/tiago-peixoto/luneta/issues">open a GitHub issue</a>.<br>Issues are public. Keep private content out of screenshots.</p></section>
+  </main>
+  <footer class="wrap"><a class="brand" href="./"><img src="mark.svg" alt="" width="28" height="28">luneta</a><p>Portuguese for a small telescope.<br>This one points at your screen.</p><div><a href="https://github.com/tiago-peixoto/luneta/blob/main/SECURITY.md">Security</a><span>Made by Tiago Peixoto</span></div></footer>
+</body>
+</html>
