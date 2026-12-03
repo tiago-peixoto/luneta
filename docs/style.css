@@ -364,41 +364,6 @@ p+p {
   display:block;
 }
 
-.slot-label {
-  position:absolute;
-  inset:0;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  flex-direction:column;
-  text-align:center;
-  gap:12px;
-  padding:24px;
-  color:#a9b5cc;
-  pointer-events:none;
-}
-
-.slot-label strong {
-  font:400 clamp(21px,2.8vw,36px)/1.2 Georgia,serif;
-  color:#f0ead8;
-  letter-spacing:-.025em;
-}
-
-.slot-label>span:not(.scope-symbol) {
-  font-size:14px;
-}
-
-.slot-label .dimensions {
-  font-size:12px!important;
-  letter-spacing:.06em;
-}
-
-.scope-symbol {
-  font:48px/1 Georgia,serif;
-  color:#d4bb85;
-  margin-bottom:8px;
-}
-
 figcaption {
   border-top:1px solid var(--border);
   padding:16px 24px;
@@ -767,23 +732,6 @@ footer .brand {
     letter-spacing:.02em;
     padding:12px;
     gap:8px;
-  }
-  .slot-label {
-    padding:16px;
-    gap:8px;
-  }
-  .slot-label strong {
-    font-size:21px;
-  }
-  .slot-label>span:not(.scope-symbol) {
-    font-size:12px;
-  }
-  .slot-label .dimensions {
-    font-size:10px!important;
-  }
-  .scope-symbol {
-    font-size:32px;
-    margin-bottom:0;
   }
   figcaption {
     padding:14px 16px;
