@@ -2,7 +2,7 @@ import AppKit
 import LunetaCore
 import UniformTypeIdentifiers
 
-/// "Report a Problem…": shows the whole report, then the person opens it on GitHub or saves it. Luneta sends nothing.
+/// "Report a Problem…": shows the whole report, then the person opens it on GitHub or saves it. Luneta does not send the report.
 @MainActor
 enum ReportProblem {
     static var current: ProblemReport {
@@ -27,7 +27,7 @@ enum ReportProblem {
         alert.messageText = "Report a Problem"
         alert.informativeText = """
             This report holds your Luneta version, your macOS version and your Mac's chip type. \
-            It never holds your screenshots, your notes or your comments. Luneta sends nothing.
+            It never holds your screenshots, your notes or your comments. Luneta does not send the report.
 
             Open GitHub Issue opens the issue form in your browser with both versions filled in, and you pick the chip. \
             GitHub publishes it only when you submit it, and issues on GitHub are public.

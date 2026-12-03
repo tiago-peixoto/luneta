@@ -2,9 +2,14 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<!-- The sandbox without com.apple.security.network.client makes macOS refuse every outgoing connection. -->
+	<!-- The main process cannot connect to the network; Sparkle's downloader helper can. -->
 	<key>com.apple.security.app-sandbox</key>
 	<true/>
+	<key>com.apple.security.temporary-exception.mach-lookup.global-name</key>
+	<array>
+		<string>dev.luneta.Luneta-spks</string>
+		<string>dev.luneta.Luneta-spki</string>
+	</array>
 	<!-- ~/Luneta is the default image folder, where terminal agents read captures with no macOS consent prompt.
 	     No standard entitlement covers a folder in the home folder, and this opens only that one. -->
 	<key>com.apple.security.temporary-exception.files.home-relative-path.read-write</key>

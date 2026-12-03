@@ -19,6 +19,8 @@ Do not attach screenshots of private content.
 Luneta promises that it never sends your screenshots, notes or comments anywhere.
 Anything that breaks that promise is a vulnerability, for example:
 
-- a way for Luneta to make a network connection, despite the App Sandbox without the network entitlement;
+- a network connection from the main process, which has no network entitlement;
+- an updater request without the user's action, or an update accepted without the required signatures;
+- session content or paths sent through Sparkle's updater helper;
 - a way for captured images or annotation text to leave the session folder, other than through the clipboard when the user copies them;
-- a way for Luneta to write or delete files outside its session folders, which sit in `~/Luneta` or directly inside a folder the user chose, other than the report file the user saves with Save Report….
+- a way for Luneta to write or delete files outside its session folders, which sit in `~/Luneta` or directly inside a folder the user chose, other than the report file the user saves with Save Report… or the application replacement the user requests through Sparkle.
