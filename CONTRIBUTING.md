@@ -34,9 +34,7 @@ GitHub Actions runs `swift test` and `scripts/build-app.sh` on every pull reques
 Still run `swift test` on your Mac before you open a pull request.
 
 `swift test --filter UpdateTests` checks updater configuration, menu availability and the missing-key guard.
-The keyless startup test accepts `LUNETA_TEST_UPDATE_FEED_URL` for a local request recorder.
-Run that test in two fresh processes against the recorder to check first and second startup without a key.
-This covers updater startup, not full application launch or signed installation.
+These tests do not cover full application launch or signed installation.
 Those acceptance checks still require the owner's key and signed fixtures before release.
 
 ## Pull requests

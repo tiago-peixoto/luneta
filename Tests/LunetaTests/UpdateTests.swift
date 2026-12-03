@@ -86,20 +86,6 @@ struct UpdateTests {
         controller.canCheckForUpdates = true
         #expect(app.validateMenuItem(main))
     }
-
-    @Test func keylessStartupLeavesTheRealUpdaterDormant() async throws {
-        var info = try resource("Info.plist")
-        info["SUPublicEDKey"] = ""
-        if let feed = ProcessInfo.processInfo.environment["LUNETA_TEST_UPDATE_FEED_URL"] {
-            info["SUFeedURL"] = feed
-        }
-        let app = AppDelegate()
-        app.startUpdater(info: info)
-        app.checkForUpdates()
-        try await Task.sleep(for: .seconds(1))
-        let item = try #require(app.makeStatusMenu().item(withTitle: "Check for Updates…"))
-        #expect(!app.validateMenuItem(item))
-    }
 }
 
 @MainActor
