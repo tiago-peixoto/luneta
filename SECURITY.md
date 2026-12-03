@@ -16,7 +16,7 @@ Do not attach screenshots of private content.
 
 ## What counts as a vulnerability
 
-Luneta promises that it never sends your screenshots, notes or comments anywhere.
+Luneta promises that it does not upload screenshots, notes or comments.
 Anything that breaks that promise is a vulnerability, for example:
 
 - a network connection from the main process, which has no network entitlement;
