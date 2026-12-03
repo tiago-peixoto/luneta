@@ -9,7 +9,6 @@ It does not run on Intel Macs.
 Luneta is free and open source under the MIT licence.
 
 The [website source](docs/index.html) includes app images and a nine-second silent demonstration.
-The video starts only when you press Play, including when reduced motion is enabled.
 See [website media](docs/media/README.md) to regenerate the images from Luneta's views with invented content.
 
 ## Install
