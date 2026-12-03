@@ -21,6 +21,31 @@
 	<key>LSMinimumSystemVersion</key>
 	<string>15.0</string>
 	<key>NSScreenCaptureUsageDescription</key>
-	<string>Luneta captures the screen regions you select so you can annotate them. Luneta never uploads them.</string>
+	<string>Luneta captures the screen regions you select so you can annotate them. Luneta does not upload your screenshots.</string>
+	<key>SUFeedURL</key>
+	<string>https://github.com/tiago-peixoto/luneta/releases/latest/download/appcast.xml</string>
+	<!-- The owner fills this empty value to enable updates. Never substitute a sample key. -->
+	<key>SUPublicEDKey</key>
+	<string></string>
+	<key>SUEnableInstallerLauncherService</key>
+	<true/>
+	<key>SUEnableDownloaderService</key>
+	<true/>
+	<key>SUVerifyUpdateBeforeExtraction</key>
+	<true/>
+	<key>SURequireSignedFeed</key>
+	<true/>
+	<key>SUSignedFeedFailureExpirationInterval</key>
+	<integer>0</integer>
+	<key>SUEnableAutomaticChecks</key>
+	<false/>
+	<key>SUAutomaticallyUpdate</key>
+	<false/>
+	<key>SUAllowsAutomaticUpdates</key>
+	<false/>
+	<key>SUEnableSystemProfiling</key>
+	<false/>
+	<key>SUShowReleaseNotes</key>
+	<false/>
 </dict>
 </plist>

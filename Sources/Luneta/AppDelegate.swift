@@ -1,4 +1,5 @@
 import AppKit
+import Sparkle
 import SwiftUI
 
 @MainActor
@@ -8,6 +9,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     private var statusItem: NSStatusItem!
     private var hotKey: HotKey?
     private var escapeMonitor: Any?
+    private var updaterController: (any UpdateController)?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // A second copy would delete the first one's images below, and both would answer the shortcut,
@@ -24,6 +26,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
             NSApp.terminate(nil)
             return
         }
+        startUpdater()
         NSApp.mainMenu = Self.makeMainMenu()
         panel = makePanel()
         hotKey = HotKey { [weak self] in self?.toggleAnnotating() }
@@ -35,6 +38,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         model.onAnnotatingChange = { [weak self] annotating in self?.annotatingChanged(annotating) }
         showPanel()
         model.openImageFolder()
+    }
+
+    func startUpdater(
+        info: [String: Any] = Bundle.main.infoDictionary ?? [:],
+        makeController: () -> any UpdateController = {
+            SPUStandardUpdaterController(startingUpdater: false, updaterDelegate: nil, userDriverDelegate: nil)
+        }
+    ) {
+        // Until the owner configures update trust, even Sparkle's startup must stay unreachable.
+        guard updaterController == nil,
+              let key = info["SUPublicEDKey"] as? String,
+              !key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        let controller = makeController()
+        updaterController = controller
+        controller.startUpdater()
     }
 
     /// Another running app with `bundleID`, never this process.
@@ -97,10 +115,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         let main = NSMenu()
         main.addItem(submenu("Luneta", [
             ("About Luneta", #selector(showAbout), "", []),
+            ("Check for Updates…", #selector(checkForUpdates), "", []),
             ("Hide Luneta", #selector(NSApplication.hide(_:)), "h", .command),
             ("Quit Luneta", #selector(NSApplication.terminate(_:)), "q", .command),
         ]))
-        main.items[0].submenu?.insertItem(.separator(), at: 1)
+        main.items[0].submenu?.insertItem(.separator(), at: 2)
         main.addItem(submenu("Edit", [
             ("Undo", Selector(("undo:")), "z", .command),
             ("Redo", Selector(("redo:")), "z", [.command, .shift]),
@@ -122,6 +141,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     private func makeStatusItem() -> NSStatusItem {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item.button?.image = Self.statusImage(annotating: false)
+        item.menu = makeStatusMenu()
+        return item
+    }
+
+    func makeStatusMenu() -> NSMenu {
         let menu = NSMenu()
         menu.delegate = self
         menu.addItem(NSMenuItem(title: "Luneta", action: nil, keyEquivalent: ""))
@@ -140,10 +164,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         menu.addItem(.separator())
         menu.addItem(withTitle: "Change folder…", action: #selector(changeFolder), keyEquivalent: "")
         menu.addItem(.separator())
+        menu.addItem(withTitle: "Check for Updates…", action: #selector(checkForUpdates), keyEquivalent: "")
         menu.addItem(withTitle: "Quit Luneta", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         menu.items.forEach { if $0.action != #selector(NSApplication.terminate(_:)) && $0.action != nil { $0.target = self } }
-        item.menu = menu
-        return item
+        return menu
     }
 
     /// The menu bar mark: the app icon's Jupiter and its four moons, on whole points so each stays a clear pixel apart at 1x,
@@ -185,6 +209,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         case #selector(copyPrompt): model.canCopyPrompt
         case #selector(copyImages): !model.session.annotations.isEmpty
         case #selector(newSession): !model.session.isEmpty
+        case #selector(checkForUpdates): updaterController?.canCheckForUpdates ?? false
         default: true
         }
     }
@@ -199,6 +224,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     @objc private func copyImages() { model.copyImages(model.session.annotations) }
     @objc private func newSession() { model.newSession() }
     @objc private func changeFolder() { model.chooseImageFolder() }
+    @objc func checkForUpdates() {
+        guard let updaterController, updaterController.canCheckForUpdates else { return }
+        if model.isAnnotating { model.stopAnnotating() }
+        updaterController.checkForUpdates(nil)
+    }
     @objc func reportProblem() {
         // The alert would open behind the overlay, which sits above alerts.
         if model.isAnnotating { model.stopAnnotating() }

@@ -2,7 +2,8 @@
 
 Luneta is a macOS app that turns parts of your screen into a prompt for a coding agent.
 You drag a box over anything on screen, type a comment on it, and copy one prompt that points the agent at the captured images.
-Luneta never sends anything: it saves your screenshots, notes and comments in `~/Luneta` or a folder you choose.
+Luneta does not upload your work.
+It saves your screenshots, notes and comments in `~/Luneta` or a folder you choose.
 
 The download runs only on Macs with Apple silicon and macOS 15 or later.
 It does not run on Intel Macs.
@@ -47,16 +48,20 @@ Copy prompt, Copy images and New session stay available on that page, and Return
 
 ### Updates
 
-Luneta does not check for updates.
-New versions are listed on [luneta.dev](https://luneta.dev) and the Releases page.
-To update, download the new DMG and replace Luneta in Applications.
+Choose **Check for Updates…** in the Luneta menu or the menu bar menu to check for a new version.
+Luneta uses Sparkle, a framework that checks, downloads and installs updates, with its standard update window.
+Choosing the command ends annotation mode so the update window stays visible.
+Luneta checks only when you request it and does not install updates automatically.
 
-Each new version is a different app to macOS, because Luneta's signature names no developer.
-So after each update:
+Builds without an update key disable **Check for Updates…** and make no update requests.
+If the command is disabled because setup is incomplete, download the new DMG from the [Releases page](https://github.com/tiago-peixoto/luneta/releases) and replace Luneta in Applications.
+Existing installations without the command also need this manual replacement once.
 
-- macOS may block the first open again: follow "Open Luneta the first time" again.
-- macOS asks for Screen Recording again: grant it as "Allow Screen Recording" describes.
-- macOS may ask whether Luneta can open its own data, which includes the folder you chose: allow it, because Luneta may not open without it.
+An update changes Luneta's ad hoc signature, which records integrity without identifying an Apple-certified developer.
+macOS may require Screen Recording permission again after an update.
+If macOS blocks opening a downloaded copy, follow "Open Luneta the first time" above.
+If macOS asks whether Luneta can open its data, allow access to use your chosen folder.
+The in-app installation and its permission behavior still need acceptance testing before release.
 
 Your session folders are not affected by an update.
 
@@ -139,10 +144,17 @@ Luneta deletes nothing else: to remove old sessions, delete their folders in Fin
 
 ## Privacy
 
-Luneta never sends anything.
-It captures only the regions you select, and Luneta never uploads them.
-Luneta makes no network calls, sends no analytics, has no account and has no auto-update.
-The app runs in the macOS App Sandbox without the network entitlement, so macOS itself refuses any outgoing connection.
+Luneta does not upload screenshots, notes or comments.
+It captures only the regions you select, and Luneta does not upload your screenshots.
+When you choose Check for Updates…, Luneta contacts GitHub.
+If you choose to install an update, Luneta downloads it from GitHub.
+Update requests disclose your IP address, software versions and language preferences to GitHub and its download providers.
+Luneta sends no analytics, uses no account and does not check automatically.
+Update requests include no screenshots, notes, comments, session paths or folder contents.
+Sparkle's optional system profile and web release notes are disabled.
+The main process runs in the macOS App Sandbox without network access.
+Sparkle's downloader helper can connect to the network and is not sandboxed.
+Sparkle's installer helper can replace Luneta outside the main process's sandbox.
 Outside its own container, the sandbox lets it read and write only in `~/Luneta`, a folder you choose with Change folder… and a file you choose with Save Report….
 Images, notes and comments are written only to session folders inside `~/Luneta`, or inside the folder you chose.
 Luneta keeps them until you delete them, and deletes only the image of an annotation you delete.
@@ -151,7 +163,7 @@ If you choose a folder that iCloud Drive, Dropbox or a backup tool syncs, that t
 Captures leave out only the selection overlay, so Luneta's panel appears in an image like any other window.
 About Luneta, in the Luneta menu, shows the version, a short form of this privacy text and the MIT licence.
 
-Other software connects when you get Luneta, not Luneta itself.
+Other software also connects when you download or open Luneta.
 Your browser downloads Luneta from GitHub, which sees your IP address.
 When you first open Luneta, macOS checks it with Apple for known malware.
 
@@ -195,7 +207,7 @@ It shows a short report: your Luneta version, your macOS version and your Mac's 
 The report never holds your screenshots, your notes or your comments.
 Open GitHub Issue opens the public bug report form in your browser with both versions filled in, and you pick the chip.
 Save Report… saves the report as a text file instead, which you can send any way you like.
-Luneta itself sends nothing, and it captures no crash reports.
+Luneta does not send the report, and it captures no crash reports.
 Report ideas, or a bug when Luneta does not open, with the issue forms on [GitHub Issues](https://github.com/tiago-peixoto/luneta/issues).
 Issues are public, so do not attach screenshots of private content.
 Report vulnerabilities privately, as `SECURITY.md` describes.

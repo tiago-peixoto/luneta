@@ -31,7 +31,7 @@ struct PanelView: View {
     private var header: some View {
         ZStack(alignment: .topLeading) {
             Color.clear.frame(height: 246)
-            TitleBlock(heading: "Look closer.", subtitle: "Luneta never sends anything · Current session", status: Self.statusLine(model))
+            TitleBlock(heading: "Look closer.", subtitle: "Luneta does not upload your work · Current session", status: Self.statusLine(model))
             Button(action: model.toggleAnnotating) {
                 Text(model.isAnnotating ? "Stop annotating" : "Annotate screen")
             }
@@ -384,8 +384,8 @@ private struct PermissionView: View {
                 .accessibilityAddTraits(.isHeader)
                 .padding(.leading, 52).baseline(34)
             Group {
-                Text("Luneta needs permission to capture").baseline(64)
-                Text("the regions you select. Luneta never uploads them.").baseline(84)
+                Text("Luneta captures only regions you select.").baseline(64)
+                Text("Luneta does not upload your screenshots.").baseline(84)
                 Text("1 Open Settings and enable Luneta.").baseline(116)
                 Text("2 Return here, then quit and reopen.").baseline(136)
             }

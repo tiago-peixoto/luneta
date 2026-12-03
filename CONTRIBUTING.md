@@ -33,6 +33,10 @@ swift test
 GitHub Actions runs `swift test` and `scripts/build-app.sh` on every pull request.
 Still run `swift test` on your Mac before you open a pull request.
 
+`swift test --filter UpdateTests` checks updater configuration, menu availability and the missing-key guard.
+These tests do not cover full application launch or signed installation.
+Those acceptance checks still require the owner's key and signed fixtures before release.
+
 ## Pull requests
 
 - Keep one change per pull request.
@@ -42,8 +46,16 @@ Still run `swift test` on your Mac before you open a pull request.
 
 ## Privacy
 
-Luneta makes no network calls.
-The App Sandbox runs it without the network entitlement, so macOS refuses any outgoing connection.
+Luneta does not upload screenshots, notes or comments.
+The main process runs in the App Sandbox without network access.
+Sparkle's downloader helper can connect to GitHub and its download providers for updates the user requests.
+The prebuilt downloader helper is not sandboxed, so its network access is not technically restricted to GitHub.
+Keep automatic checks, automatic installation, system profiling and web release notes disabled.
+Do not send session content, paths or custom feed parameters to the updater.
+The empty `SUPublicEDKey` value in `Resources/Info.plist` keeps the updater uncreated and both commands disabled until the owner supplies the key.
+After the owner fills that value, validate signed updates and installation before publishing an updater-enabled release.
+The updater configuration follows [Sparkle's customization guide](https://sparkle-project.org/documentation/customization/).
+The helper configuration follows [Sparkle's sandbox guide](https://sparkle-project.org/documentation/sandboxing/).
 A change that adds a network call, or that adds the network entitlement to `Resources/Luneta.entitlements`, must say so in the pull request description.
 
 Pull requests and issues are public.
