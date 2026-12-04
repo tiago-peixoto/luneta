@@ -52,7 +52,8 @@ Pull request tests use public signatures and never invoke the generator with a k
 8. Confirm that it contains `Luneta.dmg`, `Luneta.dmg.sha256`, and `appcast.xml`.
 
 These are owner release instructions, not authorization for a worker to create a tag, build, or release.
-GitHub serializes release jobs.
+GitHub runs one release job at a time and keeps at most one more run pending.
+When a newer tag arrives, GitHub cancels the older pending run, so the owner must re-run that tag's workflow.
 The workflow creates a new draft and never overwrites an existing release.
 A failed run after draft creation can leave a partial draft, which the owner must review before retrying.
 

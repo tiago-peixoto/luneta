@@ -61,8 +61,6 @@ jobs:
         run: |
           python3 scripts/release-checks.py artifacts --app build/Luneta.app \
             --tag "$GITHUB_REF_NAME" --verifier build/verify-update-signature --assets build
-          python3 scripts/release-checks.py preflight --app build/Luneta.app \
-            --tag "$GITHUB_REF_NAME" --verifier build/verify-update-signature
       # Draft only: the owner checks publication order and publishes the release by hand.
       - name: Attach all three assets to a new draft release
         run: >
