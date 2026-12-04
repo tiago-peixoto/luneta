@@ -99,9 +99,13 @@ def gh_json(endpoint):
     return json.loads(run("gh", "api", endpoint))
 
 
-def latest_release():
+def releases():
     pages = json.loads(run("gh", "api", f"repos/{REPO}/releases?per_page=100", "--paginate", "--slurp"))
-    published = [r for page in pages for r in page if not r["draft"] and not r["prerelease"]]
+    return [release for page in pages for release in page]
+
+
+def latest_release():
+    published = [r for r in releases() if not r["draft"] and not r["prerelease"]]
     if not published:
         return None
     return gh_json(f"repos/{REPO}/releases/latest")
@@ -163,7 +167,9 @@ def check_artifacts(info, tag, directory, verifier):
 
 
 def check_remote(info, tag, directory, verifier, published):
-    release = gh_json(f"repos/{REPO}/releases/tags/{tag}")
+    matches = [release for release in releases() if release["tag_name"] == tag]
+    require(len(matches) == 1, "Expected exactly one release for the tag")
+    release = matches[0]
     require(release["draft"] is not published and not release["prerelease"], "Unexpected release publication state")
     require({asset["name"] for asset in release["assets"]} == ASSETS, "Release must contain exactly the three update assets")
     with tempfile.TemporaryDirectory() as temporary:

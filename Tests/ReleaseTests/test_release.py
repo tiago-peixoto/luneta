@@ -149,13 +149,13 @@ class ReleaseTests(unittest.TestCase):
     def test_remote_assets_must_match_and_publication_must_be_latest(self):
         info, xml = self.artifact_fixture()
         self.write_feed(xml)
-        release = {"draft": False, "prerelease": False,
+        release = {"tag_name": "v0.2.0", "draft": False, "prerelease": False,
                    "assets": [{"name": name} for name in checks.ASSETS]}
 
         def download(url, path):
             path.write_bytes((self.directory / path.name).read_bytes())
 
-        with patch.object(checks, "gh_json", return_value=release), patch.object(checks, "fetch", side_effect=download), patch.object(checks, "verify"):
+        with patch.object(checks, "releases", return_value=[release]), patch.object(checks, "fetch", side_effect=download), patch.object(checks, "verify"):
             with patch.object(checks, "latest_release", return_value={"tag_name": "v0.2.0"}):
                 checks.check_remote(info, "v0.2.0", self.directory, self.verifier, True)
             for latest in (None, {"tag_name": "v0.3.0"}):
@@ -167,6 +167,28 @@ class ReleaseTests(unittest.TestCase):
             release["assets"].pop()
             with self.assertRaisesRegex(ValueError, "three update assets"):
                 checks.check_remote(info, "v0.2.0", self.directory, self.verifier, True)
+
+    def test_draft_release_is_found_through_the_release_list(self):
+        info, xml = self.artifact_fixture()
+        self.write_feed(xml)
+        draft = {"tag_name": "v0.2.0", "draft": True, "prerelease": False,
+                 "assets": [{"name": name} for name in checks.ASSETS]}
+        listing = json.dumps([[{"tag_name": "v0.1.0", "draft": False, "prerelease": False, "assets": []}, draft]]).encode()
+
+        def run(*args):
+            if args[:2] == ("gh", "api"):
+                return listing
+            directory = Path(args[args.index("--dir") + 1])
+            for name in checks.ASSETS:
+                (directory / name).write_bytes((self.directory / name).read_bytes())
+            return b""
+
+        with patch.object(checks, "run", side_effect=run), patch.object(checks, "verify"):
+            checks.check_remote(info, "v0.2.0", self.directory, self.verifier, False)
+            with self.assertRaisesRegex(ValueError, "publication state"):
+                checks.check_remote(info, "v0.2.0", self.directory, self.verifier, True)
+            with self.assertRaisesRegex(ValueError, "exactly one release"):
+                checks.check_remote(info, "v0.3.0", self.directory, self.verifier, False)
 
     def test_fixture_cases_preserve_originals(self):
         feed, archive = b"<title>Update</title>", b"archive"
