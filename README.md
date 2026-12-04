@@ -57,7 +57,8 @@ Choosing the command ends annotation mode so the update window stays visible.
 Luneta checks only when you request it and does not install updates automatically.
 
 Builds without an update key disable **Check for Updates…** and make no update requests.
-If the command is disabled because setup is incomplete, download the new DMG from the [Releases page](https://github.com/tiago-peixoto/luneta/releases) and replace Luneta in Applications.
+The update feed is not published yet, so **Check for Updates…** cannot retrieve updates.
+Until the feed is available, download the new DMG from the [Releases page](https://github.com/tiago-peixoto/luneta/releases) and replace Luneta in Applications.
 Existing installations without the command also need this manual replacement once.
 
 An update changes Luneta's ad hoc signature, which records integrity without identifying an Apple-certified developer.

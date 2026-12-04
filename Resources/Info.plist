@@ -24,9 +24,8 @@
 	<string>Luneta captures the screen regions you select so you can annotate them. Luneta does not upload your screenshots.</string>
 	<key>SUFeedURL</key>
 	<string>https://github.com/tiago-peixoto/luneta/releases/latest/download/appcast.xml</string>
-	<!-- The owner fills this empty value to enable updates. Never substitute a sample key. -->
 	<key>SUPublicEDKey</key>
-	<string></string>
+	<string>kLK52F1V4GJ3pEYj3xzDOdcWm6UJV+g+rDRguHIDBLQ=</string>
 	<key>SUEnableInstallerLauncherService</key>
 	<true/>
 	<key>SUEnableDownloaderService</key>
