@@ -30,12 +30,13 @@ Otherwise the new copy says where the other copy runs from and quits.
 swift test
 ```
 
-GitHub Actions runs `swift test` and `scripts/build-app.sh` on every pull request.
+GitHub Actions runs `swift test`, the release-check tests in `Tests/ReleaseTests` and `scripts/build-app.sh` on every pull request.
 Still run `swift test` on your Mac before you open a pull request.
 
 `swift test --filter UpdateTests` checks updater configuration, menu availability and the missing-key guard.
 These tests do not cover full application launch or signed installation.
 Those acceptance checks still require signed fixtures before release.
+See [signed updates and releases](docs/releases.md) for the owner-only secret procedure, publication checks, and installation acceptance.
 
 ## Pull requests
 

@@ -7,38 +7,66 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
   draft-release:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     # Same runner as CI: actool must come from Xcode 26.
     # The runner is Apple silicon and build-app.sh builds only for it, so the DMG does not run on Intel Macs.
     runs-on: macos-26
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
+      - name: Require the owner's update signing secret before any signing
+        env:
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        run: |
+          set +x
+          if [ -z "$SPARKLE_PRIVATE_KEY" ]; then
+            echo '::error::SPARKLE_PRIVATE_KEY is absent. The owner must provision the repository secret after reviewing this workflow. Nothing was signed.'
+            exit 1
+          fi
       - uses: actions/checkout@v7
       - run: scripts/build-app.sh
         env:
           CODE_SIGN_IDENTITY: '-'
-      # build-app.sh signs with an Apple Development certificate when one exists, and that names a person.
-      # A public binary must carry only the ad hoc signature, so stop if anything else signed it.
-      - name: Require an ad hoc signature
-        run: codesign -dv build/Luneta.app 2>&1 | grep -x 'Signature=adhoc'
-      - name: Require the tag to match the app version
+      - name: Compile the public-key signature verifier
+        run: swiftc scripts/verify-update-signature.swift -o build/verify-update-signature
+      - name: Validate the bundle and increasing build number
         run: |
-          version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' build/Luneta.app/Contents/Info.plist)
-          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
-            echo "::error::Tag $GITHUB_REF_NAME does not match CFBundleShortVersionString $version in Resources/Info.plist. Set the version there and tag again."
-            exit 1
-          fi
+          python3 scripts/release-checks.py preflight --app build/Luneta.app \
+            --tag "$GITHUB_REF_NAME" --verifier build/verify-update-signature
+          python3 - <<'PY'
+          import json
+          with open('Package.resolved') as file:
+              pins = json.load(file)['pins']
+          assert [p['state']['version'] for p in pins if p['identity'] == 'sparkle'] == ['2.10.1']
+          PY
+          test -x .build/artifacts/sparkle/Sparkle/bin/generate_appcast
       - name: Pack the DMG and its checksum
         run: |
           mkdir build/dmg
           ditto build/Luneta.app build/dmg/Luneta.app
           ln -s /Applications build/dmg/Applications
           hdiutil create -volname Luneta -srcfolder build/dmg -format UDZO build/Luneta.dmg
-          cd build && shasum -a 256 Luneta.dmg > Luneta.dmg.sha256
-      # Draft only: the owner reviews and publishes the release by hand.
-      - name: Attach both to a draft release
+          (cd build && shasum -a 256 Luneta.dmg > Luneta.dmg.sha256)
+      - name: Generate the signed update feed with Sparkle 2.10.1
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        run: scripts/generate-appcast.sh
+      - name: Verify the signed feed and archive before uploading
+        run: |
+          python3 scripts/release-checks.py artifacts --app build/Luneta.app \
+            --tag "$GITHUB_REF_NAME" --verifier build/verify-update-signature --assets build
+      # Draft only: the owner checks publication order and publishes the release by hand.
+      - name: Attach all three assets to a new draft release
         run: >
           gh release create "$GITHUB_REF_NAME" --draft --verify-tag --notes ''
-          build/Luneta.dmg build/Luneta.dmg.sha256
+          build/Luneta.dmg build/Luneta.dmg.sha256 build/appcast.xml
+      - name: Download the draft assets and verify their exact bytes
+        run: |
+          python3 scripts/release-checks.py draft --app build/Luneta.app \
+            --tag "$GITHUB_REF_NAME" --verifier build/verify-update-signature --assets build
