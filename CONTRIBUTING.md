@@ -36,6 +36,7 @@ Still run `swift test` on your Mac before you open a pull request.
 `swift test --filter UpdateTests` checks updater configuration, menu availability and the missing-key guard.
 These tests do not cover full application launch or signed installation.
 Those acceptance checks still require signed fixtures before release.
+See [signed updates and releases](docs/releases.md) for the owner-only secret procedure, publication checks, and installation acceptance.
 
 ## Pull requests
 
