@@ -11,6 +11,14 @@ struct UpdateTests {
         return try #require(PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
     }
 
+    @Test func shippedUpdateKeyDecodesTo32Bytes() throws {
+        let info = try resource("Info.plist")
+        let key = try #require(info["SUPublicEDKey"] as? String)
+        #expect(!key.isEmpty)
+        let decoded = try #require(Data(base64Encoded: key))
+        #expect(decoded.count == 32)
+    }
+
     @Test func updateConfigurationRequiresSignaturesAndManualChecks() throws {
         let info = try resource("Info.plist")
         #expect(info["SUFeedURL"] as? String == "https://github.com/tiago-peixoto/luneta/releases/latest/download/appcast.xml")
