@@ -1,2 +1,5 @@
+commands:
+  test: swift test && python3 -m unittest discover -s Tests/ReleaseTests -v
+
 pr:
   publish_intent: false
