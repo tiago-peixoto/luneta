@@ -49,6 +49,24 @@ Open Settings goes to Privacy & Security, Screen & System Audio Recording, where
 macOS applies the permission only after Luneta restarts, so after you grant it, choose Quit and reopen.
 Copy prompt, Copy images and New session stay available on that page, and Return to the session goes back to the note and annotations.
 
+#### Luneta is listed as allowed but macOS keeps asking for Screen Recording
+
+1. Quit Luneta.
+2. Clear the old approval by running this command in Terminal:
+
+   ```sh
+   tccutil reset ScreenCapture dev.luneta.Luneta
+   ```
+
+   Alternatively, open System Settings > Privacy & Security > Screen & System Audio Recording.
+   Select Luneta and click the minus button to remove its old entry.
+3. Open Luneta and choose Annotate screen.
+4. Approve Screen Recording once, then choose Quit and reopen in Luneta.
+
+Public builds lack a paid Apple developer signature, so macOS identifies each build as a new app.
+Clearing the old entry restored capture and annotation on one Mac after replacing a development-signed 0.1.0 with public 0.2.0.
+This problem is expected to recur after updates between public builds, but that case has not been tested yet.
+
 ### Updates
 
 Choose **Check for Updates…** in the Luneta menu or the menu bar menu to check for a new version.
