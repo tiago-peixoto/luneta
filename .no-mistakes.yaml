@@ -3,3 +3,12 @@ commands:
 
 pr:
   publish_intent: false
+
+test:
+  instructions: |
+    Live validation must not build, install or launch the Luneta app.
+    Run the command configured under commands.test in this file for the test baseline.
+    Never run scripts/build-app.sh, and never run any release or DMG packaging.
+    Never assemble or copy an .app bundle under any name, such as build/nmtest/LunetaTest.app.
+    Never run `open`, and never launch Luneta.app, /Applications/Luneta.app or any other built .app bundle.
+    Report every app-level and visual scenario as untested, so the owner can test it by hand.
