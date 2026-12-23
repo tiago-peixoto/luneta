@@ -8,24 +8,26 @@ enum ScreenCapture {
         let errorDescription: String?
     }
 
-    /// The app and title of the windows that `rect` (AppKit global coordinates) shows, leaving out `hidden` as the image does.
-    /// Titles need Screen Recording, which a capture already has.
-    static func sources(of rect: CGRect, hiding hidden: [CGWindowID]) -> [Annotation.Source] {
-        guard let main = NSScreen.screens.first,
-              let list = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as? [[CFString: Any]]
-        else { return [] }
-        let windows = list.compactMap { info -> WindowAttribution.Window? in
-            guard let id = info[kCGWindowNumber] as? CGWindowID, !hidden.contains(id),
+    /// The window server's list, front to back. Titles need Screen Recording, which a capture already has.
+    static func windows(_ option: CGWindowListOption) -> [WindowAttribution.Window] {
+        let list = CGWindowListCopyWindowInfo(option, kCGNullWindowID) as? [[CFString: Any]] ?? []
+        return list.compactMap { info in
+            guard let id = info[kCGWindowNumber] as? CGWindowID, let pid = info[kCGWindowOwnerPID] as? pid_t,
                   let bounds = (info[kCGWindowBounds] as? NSDictionary).flatMap({ CGRect(dictionaryRepresentation: $0 as CFDictionary) })
             else { return nil }
             return WindowAttribution.Window(
-                bounds: bounds, layer: info[kCGWindowLayer] as? Int ?? 0,
+                id: id, pid: pid, bounds: bounds, layer: info[kCGWindowLayer] as? Int ?? 0,
                 app: info[kCGWindowOwnerName] as? String ?? "", title: info[kCGWindowName] as? String
             )
         }
+    }
+
+    /// The windows that `rect` (AppKit global coordinates) shows, leaving out `hidden` as the image does.
+    static func windows(under rect: CGRect, hiding hidden: [CGWindowID]) -> [WindowAttribution.Window] {
+        guard let main = NSScreen.screens.first else { return [] }
         // The window list's origin is the top-left corner of the main display, which is the first screen.
         let flipped = CGRect(x: rect.minX, y: main.frame.maxY - rect.maxY, width: rect.width, height: rect.height)
-        return WindowAttribution.sources(in: flipped, windows: windows)
+        return WindowAttribution.marked(by: flipped, in: windows(.optionOnScreenOnly).filter { !hidden.contains($0.id) })
     }
 
     /// Captures `rect` (AppKit global coordinates, inside `screen`) as PNG data with its size in pixels.

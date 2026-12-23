@@ -20,6 +20,8 @@
 	<string>2</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>15.0</string>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>Luneta reads the address of the web page you mark and adds it to your prompt.</string>
 	<key>NSScreenCaptureUsageDescription</key>
 	<string>Luneta captures the screen regions you select so you can annotate them. Luneta does not upload your screenshots.</string>
 	<key>SUFeedURL</key>

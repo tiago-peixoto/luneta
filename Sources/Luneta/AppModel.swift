@@ -6,6 +6,17 @@ import Observation
 @Observable
 final class AppModel {
     static let folderBookmarkKey = "imageFolderBookmark"
+    static let pageAddressKey = "includesPageAddress"
+
+    private struct Capture {
+        let image: Task<(png: Data, size: Annotation.ImageSize), Error>
+        let windows: [WindowAttribution.Window]
+        let addresses: PageAddresses?
+
+        @MainActor var sources: [Annotation.Source] {
+            windows.compactMap { Annotation.Source(app: $0.app, window: $0.title, url: addresses?.found[$0.id]) }
+        }
+    }
 
     enum CopyFeedback: Equatable {
         case prompt
@@ -23,6 +34,14 @@ final class AppModel {
     /// What the last copy put on the clipboard, shown in place of the copy button's label for a moment.
     private(set) var copyFeedback: CopyFeedback?
 
+    /// Off until the user turns it on. While it is off, Luneta contacts no browser.
+    private(set) var includesPageAddress: Bool {
+        didSet { defaults.set(includesPageAddress, forKey: Self.pageAddressKey) }
+    }
+
+    @ObservationIgnored private let defaults: UserDefaults
+    /// The reader for the browser with a process id, nil for any other app.
+    @ObservationIgnored private let browserReader: (pid_t) -> (any BrowserReader)?
     @ObservationIgnored var onAnnotatingChange: (Bool) -> Void = { _ in }
     @ObservationIgnored private lazy var overlay = SelectionOverlay(
         onSelect: { [weak self] rect, screen in self?.capture(rect, on: screen) },
@@ -30,17 +49,24 @@ final class AppModel {
         onCancel: { [weak self] in self?.stopAnnotating() }
     )
     /// The capture of the current selection, saved only when its comment is committed.
-    @ObservationIgnored private var pendingCapture: Task<(png: Data, size: Annotation.ImageSize, sources: [Annotation.Source]), Error>?
+    @ObservationIgnored private var pendingCapture: Capture?
     @ObservationIgnored private var feedbackReset: Task<Void, Never>?
     /// The folder whose security-scoped access is held, released when another folder replaces it.
     @ObservationIgnored private var accessedFolder: URL?
     /// The open panel is up, so the shortcut or the menu must not open a second one.
     @ObservationIgnored private var isChoosingFolder = false
 
+    /// Reads no browser unless given a reader, so a test cannot contact one by accident.
+    init(defaults: UserDefaults = .standard, browserReader: @escaping (pid_t) -> (any BrowserReader)? = { _ in nil }) {
+        self.defaults = defaults
+        self.browserReader = browserReader
+        includesPageAddress = defaults.bool(forKey: Self.pageAddressKey)
+    }
+
     func toggleAnnotating() {
         if isAnnotating {
             overlay.hide()
-            pendingCapture?.cancel()
+            pendingCapture?.image.cancel()
             pendingCapture = nil
             isAnnotating = false
         } else if session.folder == nil && !chooseImageFolder() {
@@ -64,23 +90,59 @@ final class AppModel {
 
     // Captured as soon as the marquee is drawn, so the image shows the screen as it was selected.
     private func capture(_ rect: CGRect, on screen: NSScreen) {
-        pendingCapture?.cancel()
+        pendingCapture?.image.cancel()
         let overlayWindows = overlay.windowIDs
         // Read now, not in the task, so the windows match the instant the marquee was drawn.
-        let sources = ScreenCapture.sources(of: rect, hiding: overlayWindows)
-        pendingCapture = Task {
-            let image = try await ScreenCapture.png(of: rect, on: screen, hiding: overlayWindows)
-            return (image.png, image.size, sources)
-        }
+        let windows = ScreenCapture.windows(under: rect, hiding: overlayWindows)
+        pendingCapture = Capture(
+            image: Task { try await ScreenCapture.png(of: rect, on: screen, hiding: overlayWindows) },
+            windows: windows, addresses: pageAddresses(of: windows)
+        )
     }
+
+    func pageAddresses(of windows: [WindowAttribution.Window]) -> PageAddresses? {
+        guard includesPageAddress else { return nil }
+        return PageAddresses(of: windows, among: ScreenCapture.windows(.optionAll), reader: browserReader)
+    }
+
+    /// Turning it on first says what is read and which private windows are not skipped.
+    func togglePageAddress(confirm: @MainActor () -> Bool = AppModel.confirmPageAddress) {
+        includesPageAddress = !includesPageAddress && confirm()
+    }
+
+    static func confirmPageAddress() -> Bool {
+        let alert = NSAlert()
+        alert.messageText = "Include the page address?"
+        alert.informativeText = pageAddressAdvice
+        alert.addButton(withTitle: "Include Page Address")
+        alert.addButton(withTitle: "Cancel")
+        NSApp.activate()
+        return alert.runModal() == .alertFirstButtonReturn
+    }
+
+    static let pageAddressAdvice = """
+        When you mark a web page in Safari, Google Chrome or Dia, Luneta adds its address to the prompt. \
+        It removes the query, the fragment, and any user name or password.
+
+        The first time you mark each browser, macOS asks whether Luneta may control it. \
+        Luneta reads its window titles and positions to find the page, then the address. It appears from the next annotation on.
+
+        Luneta skips Chrome’s Incognito windows. Safari and Dia do not say which windows are private, so Luneta includes those addresses too.
+
+        In a split view, the address is that of the active page, even if you mark the other one.
+
+        Click × on an annotation’s caption to leave its address out.
+        """
 
     private func commit(_ comment: String) {
         guard let capture = pendingCapture else { return }
         pendingCapture = nil
         stopAnnotating()
+        capture.addresses?.askForConsent()
         Task {
             do {
-                save(try await capture.value, comment: comment)
+                let image = try await capture.image.value
+                save(image, sources: capture.sources, comment: comment)
             } catch {
                 status = "Capture failed: \(error.localizedDescription)"
             }
@@ -88,10 +150,10 @@ final class AppModel {
     }
 
     /// Asks for another folder while saving fails, so a capture is lost only when the person discards it.
-    private func save(_ image: (png: Data, size: Annotation.ImageSize, sources: [Annotation.Source]), comment: String) {
+    private func save(_ image: (png: Data, size: Annotation.ImageSize), sources: [Annotation.Source], comment: String) {
         while true {
             do {
-                let annotation = try session.addAnnotation(png: image.png, comment: comment, sources: image.sources, imageSize: image.size)
+                let annotation = try session.addAnnotation(png: image.png, comment: comment, sources: sources, imageSize: image.size)
                 status = nil
                 lastAdded = annotation.id
                 return
@@ -119,7 +181,7 @@ final class AppModel {
         do {
             // The bookmark stays saved when it fails, so a folder on a disk that is not connected works again once it is.
             let launch = try ImageFolder.openAtLaunch(
-                bookmark: UserDefaults.standard.data(forKey: Self.folderBookmarkKey), defaultFolder: defaultFolder
+                bookmark: defaults.data(forKey: Self.folderBookmarkKey), defaultFolder: defaultFolder
             )
             use(launch.folder, bookmark: launch.refreshedBookmark)
             if launch.bookmarkFailed {
@@ -161,7 +223,7 @@ final class AppModel {
 
     /// Sets `folder` as the session root, and stores `bookmark` when there is a new one.
     private func use(_ folder: URL, bookmark: Data?) {
-        if let bookmark { UserDefaults.standard.set(bookmark, forKey: Self.folderBookmarkKey) }
+        if let bookmark { defaults.set(bookmark, forKey: Self.folderBookmarkKey) }
         session.setRoot(folder)
         accessedFolder?.stopAccessingSecurityScopedResource()
         accessedFolder = folder

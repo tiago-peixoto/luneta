@@ -84,7 +84,7 @@ struct PanelView: View {
             .buttonStyle(PanelButtonStyle(kind: .primary, shortcut: promptLabel == "Copy prompt" ? "⇧⌘C" : nil))
             .keyboardShortcut("c", modifiers: [.command, .shift])
             .disabled(!model.canCopyPrompt)
-            .help("Copies the note and comments as text, with the file path of each image and the app and window named in its caption. The images themselves are not copied.")
+            .help("Copies the note and comments as text, with the file path of each image and the app, window and page address in its caption. The images themselves are not copied.")
 
             Button("New session", action: model.newSession)
                 .buttonStyle(PanelButtonStyle(kind: .text))
@@ -323,7 +323,7 @@ private struct AnnotationRow: View {
     }
 }
 
-/// The app and window recorded under a marquee, exactly as Copy prompt sends them, with a control to leave them out.
+/// The app, window and page address recorded under a marquee, exactly as Copy prompt sends them, with a control to leave them out.
 private struct SourceCaption: View {
     let text: String
     let number: Int
@@ -343,7 +343,7 @@ private struct SourceCaption: View {
                     .contentShape(.rect)
             }
             .buttonStyle(.plain)
-            .help("Leaves the app and window name out of the copied prompt.")
+            .help("Leaves the app, window name and page address out of the copied prompt.")
             .accessibilityLabel("Remove source from annotation \(number)")
         }
     }

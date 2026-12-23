@@ -11,6 +11,9 @@ enum About {
         Luneta does not check automatically, send analytics or use an account.
         The main process runs in the App Sandbox without network access. Sparkle's updater helper can connect to the network.
 
+        If you turn on Include page address, Luneta asks Safari, Google Chrome or Dia for the address of a web page you mark. \
+        It adds the address to your prompt and session folder.
+
         Luneta keeps each session in its own folder, in ~/Luneta or directly in a folder you choose. \
         Your coding agent reads the images there, and so can other apps. \
         Luneta keeps every session's folder when you start a new session or quit.
