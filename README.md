@@ -68,6 +68,7 @@ Luneta checks the window list at capture time.
 It includes each window it estimates covers at least a third of the selection.
 It limits each app name and window title to one line of up to 200 characters.
 It skips missing values.
+You can also [include the address of a web page](#include-the-page-address).
 
 </details>
 
@@ -78,15 +79,15 @@ Paste the images into your agent.
 Luneta copies text separately because some apps drop the text when you paste images with it.
 
 <details>
-<summary><strong>Edit a comment, remove a window title or copy one image</strong></summary>
+<summary><strong>Edit a comment, remove a window title or page address, or copy one image</strong></summary>
 
 Luneta’s floating panel lists annotations in capture order.
 
 | To | In the panel |
 | --- | --- |
 | Edit a comment | Click the comment. |
-| Check the app and window names in the prompt | Hover over the caption under the comment to see it in full. |
-| Leave both names out of the prompt | Click **×** on the caption before copying. |
+| Check the app, window name and page address in the prompt | Hover over the caption under the comment to see it in full. |
+| Leave them all out of the prompt | Click **×** on the caption before copying. |
 | Copy one screenshot | Choose **… > Copy image** on its row. |
 | Remove a screenshot and its file | Choose **… > Delete annotation and image** on its row. |
 
@@ -117,6 +118,36 @@ If macOS refuses the shortcut, the panel says so.
 You can still choose **Annotate screen**.
 
 </details>
+
+### Include the page address
+
+Luneta can add the address of a web page you mark in Safari, Google Chrome or Dia.
+This is off until you choose **Include page address** from the panel’s **…** menu.
+
+```text
+> app: Google Chrome
+> window: Create account
+> url: http://localhost:5173/signup
+```
+
+The first time you mark each browser, macOS asks whether Luneta may control it.
+Luneta reads the browser’s window titles and positions to find the page, then its address.
+The address appears from the next annotation on.
+If you refuse, captures work as before.
+You can change your answer in **System Settings > Privacy & Security > Automation**.
+
+Luneta removes the query (the part after `?`), the fragment (the part after `#`), and any user name or password.
+The rest of the address can still name something private, so check the caption before you copy.
+Luneta leaves the address out when it can’t tell which browser window you marked, when the page is still loading in Chrome or Dia, or when the browser doesn’t answer before you save.
+It also leaves out addresses longer than 200 characters and any that don’t start with `http` or `https`.
+
+- **Private windows.**
+  Luneta skips Chrome’s Incognito windows.
+  Safari and Dia don’t say which windows are private, so Luneta includes those addresses too.
+- **Split view.**
+  The address is that of the active page, even if you mark the other one.
+- **Loading pages.**
+  Safari doesn’t say whether a page is still loading, so wait for it to finish before you mark it.
 
 ## Install
 
@@ -193,7 +224,7 @@ Older versions without the command need this manual update once.
 Builds without an update key disable the command and make no update requests.
 
 Public builds use ad hoc signing, which ties the signature to one build without identifying the developer.
-After an update, macOS may require [Open Anyway](#install) or [Screen Recording](#allow-screen-recording) again.
+After an update, macOS may require [Open Anyway](#install), [Screen Recording](#allow-screen-recording) or [browser access](#include-the-page-address) again.
 If macOS asks for access to Luneta’s data, allow it to keep using your chosen folder.
 Your sessions stay in their folders.
 
@@ -203,6 +234,7 @@ Your sessions stay in their folders.
 **Luneta does not upload screenshots, notes or comments.**
 It requires no account and sends no analytics.
 It captures only the region you select, leaving out the pointer and the selection overlay.
+It asks a browser for a page address only if you turn on [Include page address](#include-the-page-address).
 Move Luneta’s panel out of the way if you don’t want it in the screenshot.
 
 Other apps on your Mac can read the files.
@@ -214,6 +246,7 @@ What you paste into your coding agent follows that agent’s rules.
 
 The macOS App Sandbox prevents Luneta’s main process from accessing the network.
 Outside its private storage, the app has read and write access only to `~/Luneta`, your chosen folder and the file you select with **Save Report…**.
+The sandbox also lets it send requests to Safari, Google Chrome and Dia, which macOS blocks until you allow each one.
 
 - **Downloads.**
   Your browser downloads Luneta from GitHub, which sees your internet address.
@@ -249,7 +282,7 @@ Starting another session or quitting Luneta leaves the previous files in place.
 
 The folder name uses the local date and time when the session began.
 Luneta writes `session.json` after every change, so the saved work remains on disk after a crash.
-It contains your note and each image’s filename, comment, app, window and size.
+It contains your note and each image’s filename, comment, app, window, page address and size.
 `prompt.txt` holds the last prompt you copied, so later edits appear there only after you copy again.
 
 Deleting an annotation deletes its image.
@@ -299,7 +332,7 @@ Select your team and choose **Manage Certificates > + > Apple Development**.
 To request ad hoc signing explicitly, run `CODE_SIGN_IDENTITY=- scripts/build-app.sh`.
 
 - [LunetaCore](Sources/LunetaCore) handles sessions, folder access, prompts and problem reports independently of the interface.
-- [Luneta](Sources/Luneta) contains the panel, menu bar icon, shortcut, selection overlay, comment card, capture, updates, problem report and About window.
+- [Luneta](Sources/Luneta) contains the panel, menu bar icon, shortcut, selection overlay, comment card, capture, page addresses, updates, problem report and About window.
   [Theme.swift](Sources/Luneta/Theme.swift) defines the Observatory colours, heading font and shared controls.
 - [Resources](Resources) holds `Info.plist` (app settings), sandbox permissions and the layered icon for Icon Composer.
   [The build script](scripts/build-app.sh) compiles `Luneta.icon` into `Assets.car` and a fallback `Luneta.icns` for macOS 15.

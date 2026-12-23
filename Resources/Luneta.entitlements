@@ -16,6 +16,14 @@
 	<array>
 		<string>/Luneta/</string>
 	</array>
+	<!-- The browsers whose page address Luneta can read, once the person turns that on and allows each one in the macOS prompt.
+	     Sandboxed apps cannot send Apple Events to other apps without this list. -->
+	<key>com.apple.security.temporary-exception.apple-events</key>
+	<array>
+		<string>com.apple.Safari</string>
+		<string>com.google.Chrome</string>
+		<string>company.thebrowser.dia</string>
+	</array>
 	<!-- Lets Luneta write captures in the folder the person picks in the open panel, and keep it by bookmark.
 	     Without it the sandbox also refuses to show the save panel, so "Save Report…" could not save the problem report. -->
 	<key>com.apple.security.files.user-selected.read-write</key>
