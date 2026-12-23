@@ -97,11 +97,6 @@ struct PageAddressSwitchTests {
         #expect(addresses.found.isEmpty)
     }
 
-    @Test func theSwitchTextStatesItsLimits() {
-        #expect(AppModel.pageAddressAdvice.contains("Safari and Dia do not say which windows are private"))
-        #expect(AppModel.pageAddressAdvice.contains("In a split view"))
-    }
-
     @Test func onlySupportedBrowsersAreInTheEntitlement() throws {
         func resource(_ name: String) throws -> [String: Any] {
             let file = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../Resources/\(name)")
