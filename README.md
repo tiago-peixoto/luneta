@@ -224,7 +224,7 @@ Older versions without the command need this manual update once.
 Builds without an update key disable the command and make no update requests.
 
 Public builds use ad hoc signing, which ties the signature to one build without identifying the developer.
-After an update, macOS may require [Open Anyway](#install) or [Screen Recording](#allow-screen-recording) again.
+After an update, macOS may require [Open Anyway](#install), [Screen Recording](#allow-screen-recording) or [browser access](#include-the-page-address) again.
 If macOS asks for access to Luneta’s data, allow it to keep using your chosen folder.
 Your sessions stay in their folders.
 
