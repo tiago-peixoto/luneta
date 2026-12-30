@@ -450,6 +450,45 @@ kbd {
   color:var(--ink);
 }
 
+.policy-heading {
+  padding-block:88px 76px;
+}
+
+.policy section {
+  display:grid;
+  grid-template-columns:1fr 2fr;
+  gap:48px;
+  border-top:1px solid var(--border);
+  padding-block:50px;
+}
+
+.policy h2 {
+  font-size:36px;
+}
+
+.policy section>div {
+  max-width:680px;
+  color:var(--muted);
+}
+
+.policy h3 {
+  color:var(--ink);
+  margin-bottom:8px;
+}
+
+.policy p+h3 {
+  margin-top:36px;
+}
+
+.policy ul {
+  padding-left:24px;
+  margin:18px 0;
+}
+
+.policy li {
+  margin-block:8px;
+}
+
 code {
   font: .88em ui-monospace,SFMono-Regular,monospace;
 }
@@ -783,6 +822,14 @@ footer .brand {
   }
   .support h2 {
     margin-bottom:18px;
+  }
+  .policy-heading {
+    padding-block:54px 48px;
+  }
+  .policy section {
+    grid-template-columns:1fr;
+    gap:18px;
+    padding-block:36px;
   }
   footer {
     flex-wrap:wrap;

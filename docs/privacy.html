@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="What Luneta keeps, where it keeps it, and what leaves your Mac.">
+  <title>Privacy - Luneta</title>
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script src="site.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header wrap">
+    <a class="brand" href="./" aria-label="Luneta home"><img src="mark.svg" alt="" width="36" height="36">luneta</a>
+    <nav aria-label="Main navigation">
+      <a href="./#how">How it works</a>
+      <a href="./#install">Get Luneta</a>
+      <button class="theme-toggle" type="button" hidden aria-label="Switch color theme">Theme</button>
+    </nav>
+  </header>
+  <main id="main" class="policy wrap" tabindex="-1">
+    <div class="policy-heading">
+      <p class="eyebrow">Last updated 30 December 2026</p>
+      <h1>Privacy</h1>
+      <p class="intro">Luneta does not upload screenshots, notes or comments. It has no account, no analytics and no ads.</p>
+    </div>
+    <section aria-labelledby="versions-heading">
+      <h2 id="versions-heading">Two versions</h2>
+      <div>
+        <p>This page covers the direct download from GitHub and a version planned for the Mac App Store, which is not available yet.</p>
+        <p>Where the two differ, this page says so.</p>
+      </div>
+    </section>
+    <section aria-labelledby="keeps-heading">
+      <h2 id="keeps-heading">What Luneta keeps</h2>
+      <div>
+        <p>Luneta captures only the regions you select. For each session, it saves these files:</p>
+        <ul>
+          <li>An image of each region you save, with or without a comment.</li>
+          <li>Your overall note and your comments.</li>
+          <li>The names of the apps and windows that fill much of each region, and the image size. A window’s name can include the title of a page or document. You can remove these names from an annotation.</li>
+          <li>The last prompt you copied.</li>
+        </ul>
+        <p>Luneta’s settings remember the folder you chose. In the direct download, they also hold the time of your last update check.</p>
+      </div>
+    </section>
+    <section aria-labelledby="where-heading">
+      <h2 id="where-heading">Where it keeps it</h2>
+      <div>
+        <p>Each session has its own folder, inside a folder you choose. If you choose none, the direct download uses <code>~/Luneta</code>, in your home folder.</p>
+        <p>Your coding agent can read these files, and so can other apps.</p>
+        <p>If iCloud Drive, Dropbox or a backup tool syncs the folder, that tool uploads your files. Choose a folder that is not synced to avoid this.</p>
+      </div>
+    </section>
+    <section aria-labelledby="delete-heading">
+      <h2 id="delete-heading">How to delete it</h2>
+      <div>
+        <p>Luneta keeps every session until you delete its folder in Finder. Removing the app does not remove these folders.</p>
+        <p>Deleting an annotation in Luneta deletes its image and comment. The last prompt you copied stays as it was until you copy again.</p>
+        <p>Copies made by a sync or backup tool follow that tool’s rules.</p>
+        <p>To stop screen capture, open System Settings &gt; Privacy &amp; Security &gt; Screen &amp; System Audio Recording and turn off Luneta.</p>
+      </div>
+    </section>
+    <section aria-labelledby="leaves-heading">
+      <h2 id="leaves-heading">What leaves your Mac</h2>
+      <div>
+        <h3>Update checks, in the direct download only</h3>
+        <p>When you choose Check for Updates…, Luneta contacts GitHub. If you choose to install an update, Luneta downloads it from GitHub.</p>
+        <p>These requests disclose your IP address (your internet address), software versions and language preferences to GitHub and its download providers. They do not include your screenshots, notes or comments.</p>
+        <p>Luneta does not check automatically. The App Store version will have no updater, so it will not make these requests.</p>
+        <h3>What you copy and paste</h3>
+        <p>Copy prompt puts your note, your comments, the app and window names, and the location of each image on the clipboard. A location can include your Mac user name. Copy images puts the images there.</p>
+        <p>Other apps can read the clipboard. Universal Clipboard, a macOS feature, can share it with your other Apple devices.</p>
+        <p>What you paste into your coding agent follows that agent’s rules.</p>
+        <h3>Problem reports</h3>
+        <p>Report a Problem… shows you the whole report: your Luneta version, macOS version and Mac chip. Luneta does not send it.</p>
+        <p>If you choose Open GitHub Issue, your browser opens a form on GitHub with both versions filled in, so GitHub receives them. GitHub publishes the issue only when you submit it.</p>
+        <h3>This website</h3>
+        <p>GitHub hosts this website and the direct download. It logs the IP address of each visitor. This website has no analytics.</p>
+        <p>GitHub handles what it receives under the <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">GitHub privacy statement</a>.</p>
+      </div>
+    </section>
+    <section aria-labelledby="contact-heading">
+      <h2 id="contact-heading">Questions</h2>
+      <div>
+        <p>Email <a href="mailto:contato@rockkoilabs.com">contato@rockkoilabs.com</a>. An email shares your address and whatever you write. To have your messages deleted, ask at the same address.</p>
+        <p>You can also <a href="https://github.com/tiago-peixoto/luneta/issues">open a GitHub issue</a>. Issues are public. Keep private content out of screenshots.</p>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap"><a class="brand" href="./"><img src="mark.svg" alt="" width="28" height="28">luneta</a><p>Portuguese for a small telescope.<br>This one points at your screen.</p><div><a href="privacy" aria-current="page">Privacy</a><a href="https://github.com/tiago-peixoto/luneta/blob/main/SECURITY.md">Security</a><span>Made by Tiago Peixoto</span></div></footer>
+</body>
+</html>
