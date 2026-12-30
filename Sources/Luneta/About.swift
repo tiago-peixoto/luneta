@@ -3,6 +3,7 @@ import AppKit
 /// The credits under the version in the standard About panel.
 enum About {
     /// Every sentence must stay true for the app as built: a chosen folder may be synced, so nothing here says the images stay on this Mac.
+    #if DirectDownload
     static let privacy = """
         Luneta does not upload screenshots, notes or comments.
         When you choose Check for Updates…, Luneta contacts GitHub.
@@ -15,6 +16,26 @@ enum About {
         Your coding agent reads the images there, and so can other apps. \
         Luneta keeps every session's folder when you start a new session or quit.
 
+        \(syncAndReports)
+        """
+    #else
+    static let policy = "https://luneta.dev/privacy"
+    static let privacy = """
+        Luneta does not upload screenshots, notes or comments.
+        Luneta does not send analytics or use an account.
+        Luneta runs in the App Sandbox without network access.
+
+        Luneta keeps each session in its own folder, directly in the folder you choose. \
+        Your coding agent reads the images there, and so can other apps. \
+        Luneta keeps every session's folder when you start a new session or quit.
+
+        \(syncAndReports)
+
+        Privacy policy: \(policy)
+        """
+    #endif
+
+    private static let syncAndReports = """
         If you choose a folder that iCloud Drive, Dropbox or a backup tool syncs, that tool uploads your images. \
         Luneta does not upload your screenshots. Choose a folder that is not synced.
 
@@ -47,9 +68,13 @@ enum About {
         """
 
     static var credits: NSAttributedString {
-        NSAttributedString(string: privacy + "\n\n" + licence, attributes: [
+        let text = NSMutableAttributedString(string: privacy + "\n\n" + licence, attributes: [
             .font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize),
             .foregroundColor: NSColor.labelColor,
         ])
+        #if !DirectDownload
+        text.addAttribute(.link, value: policy, range: (text.string as NSString).range(of: policy))
+        #endif
+        return text
     }
 }

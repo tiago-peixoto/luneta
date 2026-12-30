@@ -387,7 +387,7 @@ private struct PermissionView: View {
                 Text("Luneta captures only regions you select.").baseline(64)
                 Text("Luneta does not upload your screenshots.").baseline(84)
                 Text("1 Open Settings and enable Luneta.").baseline(116)
-                Text("2 Return here, then quit and reopen.").baseline(136)
+                Text(AppModel.quitStep).baseline(136)
             }
             .font(.system(size: 12)).foregroundStyle(Color.muted)
             .padding(.leading, 16)
@@ -395,8 +395,8 @@ private struct PermissionView: View {
                 .buttonStyle(PanelButtonStyle(kind: .primary, shortcut: "↗"))
                 .accessibilityHint("Opens Screen & System Audio Recording in System Settings")
                 .padding(.horizontal, 16).top(152)
-            Button(action: model.quitAndReopen) {
-                Text("Quit and reopen").font(.system(size: 12, weight: .medium)).foregroundStyle(Color.ink)
+            Button(action: model.quitForScreenPermission) {
+                Text(AppModel.quitTitle).font(.system(size: 12, weight: .medium)).foregroundStyle(Color.ink)
                     .frame(maxWidth: .infinity, minHeight: 32).contentShape(.rect)
             }
             .buttonStyle(.plain)

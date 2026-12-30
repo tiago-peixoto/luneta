@@ -36,3 +36,13 @@ jobs:
           assert entitlements['com.apple.security.app-sandbox'] is True
           assert 'com.apple.security.network.client' not in entitlements
           PY
+
+  store-build:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v7
+      - run: swift test --disable-default-traits
+      # Ends with scripts/check-store-app.sh, which fails if an updater or a sandbox exception is back.
+      - run: scripts/build-app.sh store
+        env:
+          CODE_SIGN_IDENTITY: '-'

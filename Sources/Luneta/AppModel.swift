@@ -111,6 +111,7 @@ final class AppModel {
         }
     }
 
+    #if DirectDownload
     /// Opens the folder chosen with Change folder, or the default folder, and asks for a folder only when Luneta can write in neither.
     func openImageFolder() {
         // ~/Luneta is the one folder the sandbox exception in Luneta.entitlements opens.
@@ -127,13 +128,35 @@ final class AppModel {
             }
         } catch {
             let problem = "Luneta cannot save captures in \(defaultImages): \(error.localizedDescription)"
-            if !chooseImageFolder(problem: problem) { status = Self.noFolderStatus }
+            if !chooseImageFolder(message: problem) { status = Self.noFolderStatus }
+        }
+    }
+    #else
+    /// Opens the folder the person chose before, or asks for one.
+    func openImageFolder() {
+        // The sandbox opens no folder until the person picks it, and ~/Luneta can exist from the direct download,
+        // so falling back to it here would look fine until the first capture failed to save.
+        let bookmark = UserDefaults.standard.data(forKey: Self.folderBookmarkKey)
+        if let saved = ImageFolder.openSaved(bookmark) {
+            use(saved.folder, bookmark: saved.refreshed)
+        } else if !chooseImageFolder(message: bookmark == nil ? Self.firstFolderMessage : Self.lostFolderMessage) {
+            status = Self.noFolderStatus
         }
     }
 
+    static let firstFolderMessage = """
+        Where should Luneta save your captures? \
+        Pick a folder, or click New Folder to make one, such as Luneta in your home folder.
+        """
+    static let lostFolderMessage = """
+        Luneta can't open the folder you chose before. It may have been moved or deleted, or its disk may be disconnected. \
+        Pick it again, or pick another folder.
+        """
+    #endif
+
     /// Shows the open panel until the person picks a folder Luneta can write in, or cancels.
     @discardableResult
-    func chooseImageFolder(problem: String? = nil) -> Bool {
+    func chooseImageFolder(message: String? = nil) -> Bool {
         guard !isChoosingFolder else { return false }
         isChoosingFolder = true
         defer { isChoosingFolder = false }
@@ -143,9 +166,9 @@ final class AppModel {
         panel.canCreateDirectories = true
         panel.prompt = "Use This Folder"
         panel.directoryURL = Self.homeFolder
-        var problem = problem
+        var message = message
         while true {
-            panel.message = [problem, Self.folderAdvice].compactMap(\.self).joined(separator: "\n")
+            panel.message = [message, Self.folderAdvice].compactMap(\.self).joined(separator: "\n")
             NSApp.activate()
             guard panel.runModal() == .OK, let chosen = panel.url else { return false }
             do {
@@ -154,7 +177,7 @@ final class AppModel {
                 return true
             } catch {
                 chosen.stopAccessingSecurityScopedResource()
-                problem = "Luneta cannot save captures in \(chosen.path): \(error.localizedDescription)"
+                message = "Luneta cannot save captures in \(chosen.path): \(error.localizedDescription)"
             }
         }
     }
@@ -222,8 +245,12 @@ final class AppModel {
         }
     }
 
-    /// A new Screen Recording grant reaches only a new process.
-    func quitAndReopen() {
+    // A new Screen Recording grant reaches only a new process.
+    #if DirectDownload
+    static let quitStep = "2 Return here, then quit and reopen."
+    static let quitTitle = "Quit and reopen"
+
+    func quitForScreenPermission() {
         let reopen = Process()
         reopen.executableURL = URL(fileURLWithPath: "/bin/sh")
         // Waits until this process is gone, so the new one can register the hot key.
@@ -239,6 +266,13 @@ final class AppModel {
         }
         NSApp.terminate(nil)
     }
+    #else
+    static let quitStep = "2 Quit Luneta, then open it again."
+    static let quitTitle = "Quit Luneta"
+
+    // App Review Guideline 2.4.5(iii) forbids a process that outlives the app, so nothing here can reopen Luneta.
+    func quitForScreenPermission() { NSApp.terminate(nil) }
+    #endif
 
     func openScreenRecordingSettings() {
         let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture")!

@@ -1,3 +1,4 @@
+#if DirectDownload
 import AppKit
 import Foundation
 import Testing
@@ -40,6 +41,13 @@ struct UpdateTests {
                 == ["dev.luneta.Luneta-spks", "dev.luneta.Luneta-spki"])
     }
 
+    @Test func aboutDescribesUpdateTrafficAndTheDefaultFolder() {
+        #expect(About.privacy.contains("~/Luneta or directly in a folder you choose"))
+        #expect(About.privacy.contains("When you choose Check for Updates…, Luneta contacts GitHub."))
+        #expect(About.privacy.contains("If you choose to install an update, Luneta downloads it from GitHub."))
+        #expect(About.privacy.contains("Update requests disclose your IP address, software versions and language preferences to GitHub and its download providers."))
+    }
+
     @Test func missingKeyCannotCreateStartOrCheckAnUpdater() throws {
         for info: [String: Any] in [[:], ["SUPublicEDKey": ""], ["SUPublicEDKey": " \n\t"], ["SUPublicEDKey": 1]] {
             let app = AppDelegate()
@@ -77,6 +85,7 @@ struct UpdateTests {
         let menu = try #require(AppDelegate.makeMainMenu().items.first?.submenu)
         let main = try #require(menu.item(withTitle: "Check for Updates…"))
         #expect(menu.items[1] === main)
+        #expect(menu.items[2].isSeparatorItem)
         #expect(main.target == nil)
         let status = try #require(app.makeStatusMenu().item(withTitle: "Check for Updates…"))
         #expect(status.target === app)
@@ -105,3 +114,4 @@ private final class RecordingUpdater: UpdateController {
     func startUpdater() { starts += 1 }
     func checkForUpdates(_ sender: Any?) { checks += 1 }
 }
+#endif
