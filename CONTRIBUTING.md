@@ -35,7 +35,7 @@ Code for the direct download alone goes inside `#if DirectDownload`, a package t
 The store build turns that trait off with `--disable-default-traits`.
 It uses `Resources/Store-Info.plist` and `Resources/Store.entitlements`, so change shared `Info.plist` values in both files.
 `scripts/check-store-app.sh` fails the build when an updater or a sandbox exception is back.
-The script signs for this Mac only, not for the store.
+`scripts/build-app.sh store` signs for this Mac only, not for the store.
 
 ### One copy at a time
 

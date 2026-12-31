@@ -1,6 +1,6 @@
 import Foundation
 
-/// The folder that holds the session folders: one the person chose, or in the direct download ~/Luneta by default, kept across launches by a security-scoped bookmark.
+/// The folder that holds the session folders: one the person chose, kept across launches by a security-scoped bookmark. The direct download uses ~/Luneta by default.
 public enum ImageFolder {
     public struct Launch: Equatable {
         public let folder: URL
