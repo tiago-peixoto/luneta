@@ -321,7 +321,7 @@ Luneta doesn’t submit the report or collect crash reports.
 - **Open GitHub Issue** opens the public bug form in your browser with both versions filled in.
   Select your chip before submitting.
 - **Save Report…** saves a text file you can share yourself.
-- If Luneta won’t open or you have an idea, use [GitHub Issues](https://github.com/tiago-peixoto/luneta/issues).
+- If Luneta won’t open or you have an idea, email [contato@rockkoilabs.com](mailto:contato@rockkoilabs.com) or use [GitHub Issues](https://github.com/tiago-peixoto/luneta/issues).
   Keep private content out of public issues and attachments.
 - Report vulnerabilities privately using the [security policy](SECURITY.md).
 
