@@ -132,14 +132,17 @@ final class AppModel {
         }
     }
     #else
-    /// Opens the folder the person chose before, or asks for one.
-    func openImageFolder() {
+    /// Opens the folder the person chose before, or asks for one with `choose`, which returns false when they cancel.
+    func openImageFolder(
+        bookmark: Data? = UserDefaults.standard.data(forKey: AppModel.folderBookmarkKey),
+        choose: ((String) -> Bool)? = nil
+    ) {
         // The sandbox opens no folder until the person picks it, and ~/Luneta can exist from the direct download,
         // so falling back to it here would look fine until the first capture failed to save.
-        let bookmark = UserDefaults.standard.data(forKey: Self.folderBookmarkKey)
+        let choose = choose ?? { self.chooseImageFolder(message: $0) }
         if let saved = ImageFolder.openSaved(bookmark) {
             use(saved.folder, bookmark: saved.refreshed)
-        } else if !chooseImageFolder(message: bookmark == nil ? Self.firstFolderMessage : Self.lostFolderMessage) {
+        } else if !choose(bookmark == nil ? Self.firstFolderMessage : Self.lostFolderMessage) {
             status = Self.noFolderStatus
         }
     }
@@ -270,7 +273,8 @@ final class AppModel {
     static let quitStep = "2 Quit Luneta, then open it again."
     static let quitTitle = "Quit Luneta"
 
-    // App Review Guideline 2.4.5(iii) forbids a process that outlives the app, so nothing here can reopen Luneta.
+    // App Review Guideline 2.4.5(iii) forbids processes that keep running without consent after the person quits.
+    // Clicking a reopen button may count as consent, but this build takes the cautious reading and starts no process.
     func quitForScreenPermission() { NSApp.terminate(nil) }
     #endif
 

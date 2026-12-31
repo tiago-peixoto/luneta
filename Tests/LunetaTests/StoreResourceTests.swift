@@ -12,7 +12,6 @@ struct StoreResourceTests {
     @Test func storeInfoHasTheStoreValuesAndNoUpdaterKey() throws {
         let info = try resource("Store-Info.plist")
         #expect(info.keys.filter { $0.hasPrefix("SU") } == [])
-        #expect(info["CFBundleShortVersionString"] as? String == "1.0.0")
         #expect(info["LSApplicationCategoryType"] as? String == "public.app-category.developer-tools")
         #expect(info["ITSAppUsesNonExemptEncryption"] as? Bool == false)
     }

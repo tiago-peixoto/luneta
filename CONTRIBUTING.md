@@ -26,7 +26,10 @@ The build embeds Sparkle and verifies the signatures of the application and its 
 scripts/build-app.sh store   # builds and signs build/store/Luneta.app
 ```
 
-This build leaves out what the store refuses: Sparkle, the sandbox exceptions and **Quit and reopen**.
+This build leaves out what the store refuses: Sparkle and the sandbox exceptions.
+It also leaves out **Quit and reopen**, as a caution.
+App Review Guideline 2.4.5(iii) forbids processes that keep running without consent after the person quits the app.
+A click on that button may count as consent, but this build avoids the question.
 It asks for an image folder on first launch, because its sandbox opens only folders the person picks.
 Code for the direct download alone goes inside `#if DirectDownload`, a package trait (a named build option) that is on by default.
 The store build turns that trait off with `--disable-default-traits`.

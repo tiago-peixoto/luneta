@@ -4,8 +4,8 @@ import PackageDescription
 let package = Package(
     name: "Luneta",
     platforms: [.macOS(.v15)],
-    // On by default: the direct download, with Sparkle, ~/Luneta and "Quit and reopen", which the Mac App Store refuses.
-    // `--disable-default-traits` gives the store build.
+    // On by default: the direct download, with Sparkle and special access to ~/Luneta, which the Mac App Store refuses,
+    // and "Quit and reopen", which the store build leaves out as a caution. `--disable-default-traits` gives the store build.
     traits: ["DirectDownload", .default(enabledTraits: ["DirectDownload"])],
     dependencies: [
         .package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.10.1"),

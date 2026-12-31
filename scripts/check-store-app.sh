@@ -1,6 +1,8 @@
 #!/bin/sh
-# Fails when a built app holds something the Mac App Store refuses in Luneta: an updater, a sandbox exception
-# or a process that outlives the app. Usage: scripts/check-store-app.sh path/to/Luneta.app
+# Fails when a built app holds something the Mac App Store refuses in Luneta, an updater or a sandbox exception,
+# or code that reopens Luneta. Usage: scripts/check-store-app.sh path/to/Luneta.app
+# Rule (iii) forbids processes that keep running without consent after the person quits. A click may count as consent,
+# but the store build takes the cautious reading and starts no process.
 # Rules: App Review Guidelines 2.4.5 (i), (iii) and (vii), https://developer.apple.com/app-store/review/guidelines/
 set -eu
 # In a UTF-8 locale grep skips lines with a broken character, which is how strings prints "Check for Updates…".

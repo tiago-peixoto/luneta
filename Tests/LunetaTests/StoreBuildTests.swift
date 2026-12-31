@@ -28,16 +28,47 @@ struct StoreBuildTests {
         #expect(linked == range)
     }
 
-    @Test func firstLaunchAsksForAFolderWithoutReportingAnError() {
-        #expect(AppModel.firstFolderMessage.hasPrefix("Where should Luneta save your captures?"))
-        for word in ["cannot", "can't", "could not", "error", "permission"] {
-            #expect(!AppModel.firstFolderMessage.localizedCaseInsensitiveContains(word))
+    @Test func cancellingTheFirstFolderChoiceLeavesNoFolder() {
+        let model = AppModel()
+        var asked: [String] = []
+        model.openImageFolder(bookmark: nil) { message in
+            asked.append(message)
+            return false
         }
+        #expect(asked == [AppModel.firstFolderMessage])
+        #expect(model.session.folder == nil)
+        #expect(model.status == AppModel.noFolderStatus)
     }
 
-    @Test func screenAccessQuitsWithoutPromisingToReopen() {
-        #expect(AppModel.quitTitle == "Quit Luneta")
-        #expect(AppModel.quitStep == "2 Quit Luneta, then open it again.")
+    /// The delegate refuses to quit, so the test process survives.
+    @Test func screenAccessQuitsWithoutReopening() {
+        final class RefuseToQuit: NSObject, NSApplicationDelegate {
+            var requests = 0
+            func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+                requests += 1
+                return .terminateCancel
+            }
+        }
+        func children() -> Set<pid_t> {
+            var pids = [pid_t](repeating: 0, count: 1024)
+            let count = proc_listchildpids(getpid(), &pids, Int32(pids.count * MemoryLayout<pid_t>.size))
+            return Set(pids.prefix(Int(max(count, 0))))
+        }
+        let app = NSApplication.shared
+        let previous = app.delegate
+        let delegate = RefuseToQuit()
+        app.delegate = delegate
+        defer { app.delegate = previous }
+
+        for text in [AppModel.quitTitle, AppModel.quitStep] {
+            #expect(!text.localizedCaseInsensitiveContains("reopen"))
+        }
+        let before = children()
+        AppModel().quitForScreenPermission()
+        let started = children().subtracting(before)
+        started.forEach { kill($0, SIGKILL) }
+        #expect(delegate.requests == 1)
+        #expect(started == [])
     }
 }
 #endif
