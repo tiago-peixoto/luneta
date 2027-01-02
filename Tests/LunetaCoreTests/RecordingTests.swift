@@ -112,12 +112,13 @@ final class RecordingTests {
         }
     }
 
-    @Test(arguments: [5, 2])
-    func thinningABlinkingDotLeavesNoRepeatedNeighbours(period: Int) throws {
+    @Test(arguments: [(5, nil), (2, nil), (2, 4)] as [(Int, Int?)])
+    func thinningABlinkingDotLeavesNoRepeatedNeighbours(period: Int, caretPeriod: Int?) throws {
         let samples = RecordingFrames(folder: folder, size: size)
         for i in 0..<150 {
             let image = try picture { context in
                 if (i / period) % 2 == 1 { context.fillEllipse(in: CGRect(x: 20, y: 20, width: 20, height: 20)) }
+                if let caretPeriod, (i / caretPeriod) % 2 == 1 { context.fill(CGRect(x: 100, y: 20, width: 6, height: 32)) }
             }
             try samples.append(at: i, withoutCursor: image, withCursor: image)
             #expect(samples.frames.count <= 24)

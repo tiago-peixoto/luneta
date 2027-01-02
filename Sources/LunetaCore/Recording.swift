@@ -1,5 +1,5 @@
+import Compression
 import CoreGraphics
-import CryptoKit
 import Foundation
 import ImageIO
 
@@ -50,7 +50,7 @@ public final class RecordingFrames {
     public var frames: [Recording.Frame] { kept.map(\.frame) }
     public private(set) var repeats = 0
     public var videoURL: URL { folder.appendingPathComponent("recording.mp4") }
-    private var kept: [(frame: Recording.Frame, digest: SHA256.Digest)] = []
+    private var kept: [(frame: Recording.Frame, pixels: NSData)] = []
     private let folder: URL
     private let size: Annotation.ImageSize
     private var previous: CGContext?
@@ -75,16 +75,19 @@ public final class RecordingFrames {
             return
         }
 
+        guard let data = pixels.data else { throw CocoaError(.fileReadCorruptFile) }
+        let compressed = try NSData(bytesNoCopy: data, length: pixels.bytesPerRow * size.height, freeWhenDone: false)
+            .compressed(using: .lz4)
         let url = folder.appendingPathComponent("frame-\(tenths).png")
         try writePNG(withCursor, to: url)
-        kept.append((.init(url: url, tenths: tenths), digest(pixels)))
+        kept.append((.init(url: url, tenths: tenths), compressed))
         previous = pixels
         lastSample = tenths
         if kept.count > 24 {
             func span(_ i: Int) -> Int { kept[i + 1].frame.tenths - kept[i - 1].frame.tenths }
             if let index = (1..<(kept.count - 1)).min(by: { span($0) < span($1) }) {
                 try removeFrame(at: index)
-                if kept[index - 1].digest == kept[index].digest {
+                if try !changed(unpack(kept[index - 1].pixels), unpack(kept[index].pixels)) {
                     try removeFrame(at: index == kept.count - 1 ? index - 1 : index)
                 }
             }
@@ -95,15 +98,16 @@ public final class RecordingFrames {
         try FileManager.default.removeItem(at: kept.remove(at: index).frame.url)
     }
 
-    private func digest(_ pixels: CGContext) -> SHA256.Digest {
-        var hash = SHA256()
-        if let data = pixels.data {
-            for y in 0..<size.height {
-                hash.update(bufferPointer: UnsafeRawBufferPointer(start: data + y * pixels.bytesPerRow,
-                                                                  count: size.width * 4))
-            }
+    private func unpack(_ compressed: NSData) throws -> CGContext {
+        let pixels = try bitmap(width: size.width, height: size.height)
+        let length = pixels.bytesPerRow * size.height
+        guard let data = pixels.data,
+              compression_decode_buffer(data.assumingMemoryBound(to: UInt8.self), length,
+                                        compressed.bytes.assumingMemoryBound(to: UInt8.self), compressed.length,
+                                        nil, COMPRESSION_LZ4) == length else {
+            throw CocoaError(.fileReadCorruptFile)
         }
-        return hash.finalize()
+        return pixels
     }
 
     public func finish(durationTenths: Int) throws -> RecordingDraft {
