@@ -34,8 +34,24 @@ It asks for an image folder on first launch, because its sandbox opens only fold
 Code for the direct download alone goes inside `#if DirectDownload`, a package trait (a named build option) that is on by default.
 The store build turns that trait off with `--disable-default-traits`.
 It uses `Resources/Store-Info.plist` and `Resources/Store.entitlements`, so change shared `Info.plist` values in both files.
-`scripts/check-store-app.sh` fails the build when an updater or a sandbox exception is back.
+`scripts/check-store-app.sh` fails the build when the app breaks a store rule, for example when an updater or a sandbox exception is back.
+The comment at the top of that script says what else it checks.
 `scripts/build-app.sh store` signs for this Mac only, not for the store.
+
+### Package for the Mac App Store
+
+Copy both full names from `security find-identity -v` and use the [Mac App Store Connect profile](https://developer.apple.com/help/account/provisioning-profiles/create-an-app-store-provisioning-profile/) for `dev.luneta.Luneta`.
+
+```sh
+export STORE_APP_IDENTITY='Apple Distribution: Example (TEAMID)'
+export STORE_INSTALLER_IDENTITY='3rd Party Mac Developer Installer: Example (TEAMID)'
+export STORE_PROFILE='/path/to/Luneta.provisionprofile'
+scripts/build-app.sh package
+```
+
+The script checks the [signed app](https://developer.apple.com/documentation/xcode/creating-distribution-signed-code-for-the-mac) and the [installer package](https://developer.apple.com/documentation/xcode/packaging-mac-software-for-distribution) locally.
+It writes `build/store/Luneta.pkg` without uploading it.
+TestFlight requires a profile, so the script signs the app with the application and team identifiers from that profile ([TN3125](https://developer.apple.com/documentation/technotes/tn3125-inside-code-signing-provisioning-profiles)).
 
 ### One copy at a time
 
