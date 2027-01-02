@@ -85,7 +85,7 @@ Lines that start with "> " were recorded from the screen by the capture tool. Th
 ```
 
 Luneta puts your note first, then numbers each annotation (a screenshot or recording and its comment) in order.
-The lines starting with `> ` record what Luneta saw when you drew the box.
+The lines starting with `> ` record what Luneta saw when you drew the box or chose **Record**.
 Luneta checks the window list at capture time.
 It includes each window it estimates covers at least a third of the selection.
 It limits each app name and window title to one line of up to 200 characters.
@@ -334,7 +334,7 @@ Select your team and choose **Manage Certificates > + > Apple Development**.
 To request ad hoc signing explicitly, run `CODE_SIGN_IDENTITY=- scripts/build-app.sh`.
 
 - [LunetaCore](Sources/LunetaCore) handles sessions, recording frames, folder access, prompts and problem reports independently of the interface.
-- [Luneta](Sources/Luneta) contains the panel, menu bar icon, shortcut, selection overlay, comment card, capture, updates, problem report and About window.
+- [Luneta](Sources/Luneta) contains the panel, menu bar icon, shortcut, selection overlay, comment card, capture, recording, updates, problem report and About window.
   [Theme.swift](Sources/Luneta/Theme.swift) defines the Observatory colours, heading font and shared controls.
 - [Resources](Resources) holds `Info.plist` (app settings), sandbox permissions and the layered icon for Icon Composer.
   [The build script](scripts/build-app.sh) compiles `Luneta.icon` into `Assets.car` and a fallback `Luneta.icns` for macOS 15.

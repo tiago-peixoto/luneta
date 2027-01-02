@@ -2,7 +2,7 @@ import AppKit
 
 /// Covers every screen while annotation mode is on. Dragging a marquee reports the region
 /// through `onSelect`, then a comment composer opens beside it; Enter or Save reports the
-/// comment through `onCommit`, and Cancel reports `onCancel`. The owner handles Escape.
+/// comment through `onCommit`, Record reports `onRecord`, and Cancel reports `onCancel`. The owner handles Escape.
 @MainActor
 final class SelectionOverlay {
     static let level = NSWindow.Level.statusBar

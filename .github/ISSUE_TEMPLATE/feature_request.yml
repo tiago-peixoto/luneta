@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Issues are public. Do not attach screenshots of private content.
+        Issues are public. Do not attach screenshots or recordings of private content.
         Luneta keeps all data on the Mac, so a feature that needs the network must say why.
   - type: textarea
     id: problem

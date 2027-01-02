@@ -44,7 +44,8 @@ public struct RecordingDraft: Sendable {
     }
 }
 
-/// Supply one pair with matching display times per tenth of a second.
+/// Supply at most one pair per tenth of a second. The picture without the pointer must not be newer than the other,
+/// or a change is kept with its old picture and the new picture counts as a repeat.
 /// The caller owns the private temporary folder until the session saves the recording.
 public final class RecordingFrames {
     public var frames: [Recording.Frame] { kept.map(\.frame) }
