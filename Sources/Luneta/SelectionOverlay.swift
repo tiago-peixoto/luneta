@@ -9,12 +9,12 @@ final class SelectionOverlay {
 
     var screens: () -> [NSScreen] = { NSScreen.screens }
     private(set) var windows: [NSWindow] = []
-    private let onRecord: (String) -> Void
+    private let onRecord: (String, CGRect, NSScreen) -> Void
     private let onSelect: (CGRect, NSScreen) -> Void
     private let onCommit: (String) -> Void
     private let onCancel: () -> Void
 
-    init(onSelect: @escaping (CGRect, NSScreen) -> Void, onRecord: @escaping (String) -> Void,
+    init(onSelect: @escaping (CGRect, NSScreen) -> Void, onRecord: @escaping (String, CGRect, NSScreen) -> Void,
          onCommit: @escaping (String) -> Void, onCancel: @escaping () -> Void) {
         self.onSelect = onSelect
         self.onRecord = onRecord
@@ -34,17 +34,20 @@ final class SelectionOverlay {
             window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
             let view = MarqueeView(
                 number: number,
-                visibleBounds: screen.visibleFrame.offsetBy(dx: -screen.frame.minX, dy: -screen.frame.minY),
+                visibleBounds: Self.visibleBounds(of: screen),
                 onCommit: { [weak self] in self?.onCommit($0) },
                 onCancel: { [weak self] in self?.onCancel() }
             )
-            view.onRecord = { [weak self] in self?.onRecord($0) }
+            view.onRecord = { [weak self, weak window, weak view] comment in
+                guard let self, let window, let box = view?.selection else { return }
+                self.onRecord(comment, box.offsetBy(dx: window.frame.minX, dy: window.frame.minY), self.screen(of: window) ?? screen)
+            }
             view.onSelect = { [weak self, weak window, weak view] localRect in
                 guard let self, let window, let view else { return }
                 // Only one selection at a time, even across screens.
                 self.windows.compactMap { $0.contentView as? MarqueeView }.filter { $0 !== view }.forEach { $0.reset() }
                 window.makeKey()
-                self.onSelect(localRect.offsetBy(dx: window.frame.minX, dy: window.frame.minY), screen)
+                self.onSelect(localRect.offsetBy(dx: window.frame.minX, dy: window.frame.minY), self.screen(of: window) ?? screen)
             }
             window.contentView = view
             window.orderFrontRegardless()
@@ -55,6 +58,14 @@ final class SelectionOverlay {
     /// The overlay's windows, as the window server numbers them, so captures can leave them out.
     var windowIDs: [CGWindowID] { windows.map { CGWindowID($0.windowNumber) } }
 
+    private func screen(of window: NSWindow) -> NSScreen? {
+        screens().first { $0.frame == window.frame }
+    }
+
+    private static func visibleBounds(of screen: NSScreen) -> CGRect {
+        screen.visibleFrame.offsetBy(dx: -screen.frame.minX, dy: -screen.frame.minY)
+    }
+
     func suspend() {
         windows.forEach { $0.orderOut(nil) }
     }
@@ -63,8 +74,9 @@ final class SelectionOverlay {
         windows.forEach { $0.orderFrontRegardless() }
         guard let window = windows.first(where: { ($0.contentView as? MarqueeView)?.composer != nil }),
               let view = window.contentView as? MarqueeView else { return }
-        if let first = screens().first, !screens().contains(where: { $0.frame == window.frame }) {
-            window.setFrame(first.frame, display: true)
+        if let screen = screen(of: window) ?? screens().first {
+            window.setFrame(screen.frame, display: true)
+            view.fit(in: Self.visibleBounds(of: screen))
         }
         window.makeKeyAndOrderFront(nil)
         view.showNotice(notice)
@@ -89,7 +101,7 @@ final class MarqueeView: NSView {
     var onSelect: (CGRect) -> Void = { _ in }
     private let number: Int
     /// The part of the screen outside the menu bar and the Dock, in this view's coordinates.
-    private let visibleBounds: CGRect
+    private var visibleBounds: CGRect
     private let onCommit: (String) -> Void
     private let onCancel: () -> Void
     private var start: CGPoint?
@@ -168,6 +180,15 @@ final class MarqueeView: NSView {
         self.composer = composer
         placeComposer()
         window?.makeFirstResponder(composer.field)
+        needsDisplay = true
+    }
+
+    func fit(in visibleBounds: CGRect) {
+        self.visibleBounds = visibleBounds
+        guard let box = selection else { return }
+        let size = CGSize(width: min(box.width, bounds.width), height: min(box.height, bounds.height))
+        selection = CGRect(origin: CGPoint(x: min(box.minX, bounds.maxX - size.width),
+                                           y: min(box.minY, bounds.maxY - size.height)), size: size)
         needsDisplay = true
     }
 

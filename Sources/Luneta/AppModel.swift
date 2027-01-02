@@ -24,14 +24,13 @@ final class AppModel {
     private(set) var copyFeedback: CopyFeedback?
 
     @ObservationIgnored var onAnnotatingChange: (Bool) -> Void = { _ in }
-    @ObservationIgnored private var selection: (box: CGRect, screen: NSScreen)?
     private(set) var recorder: BoxRecorder?
     private(set) var review: RecordingReview?
     var isRecording: Bool { recorder != nil && review == nil }
 
     @ObservationIgnored private(set) lazy var overlay = SelectionOverlay(
         onSelect: { [weak self] rect, screen in self?.capture(rect, on: screen) },
-        onRecord: { [weak self] comment in self?.record(comment) },
+        onRecord: { [weak self] comment, box, screen in self?.record(comment, box: box, screen: screen) },
         onCommit: { [weak self] comment in self?.commit(comment) },
         onCancel: { [weak self] in self?.stopAnnotating() }
     )
@@ -53,7 +52,6 @@ final class AppModel {
             review = nil
             recorder?.cleanUp()
             recorder = nil
-            selection = nil
             overlay.hide()
             pendingCapture?.cancel()
             pendingCapture = nil
@@ -80,7 +78,6 @@ final class AppModel {
     // Captured as soon as the marquee is drawn, so the image shows the screen as it was selected.
     private func capture(_ rect: CGRect, on screen: NSScreen) {
         pendingCapture?.cancel()
-        selection = (rect, screen)
         let overlayWindows = overlay.windowIDs
         // Read now, not in the task, so the windows match the instant the marquee was drawn.
         let sources = ScreenCapture.sources(of: rect, hiding: overlayWindows)
@@ -90,12 +87,11 @@ final class AppModel {
         }
     }
 
-    private func record(_ comment: String) {
-        guard let selection, recorder == nil else { return }
+    private func record(_ comment: String, box: CGRect, screen: NSScreen) {
+        guard recorder == nil else { return }
         let recorder = BoxRecorder()
-        let screen = selection.screen
         let controls = RecordingOverlay(
-            box: selection.box, display: screen.frame, bounds: screen.visibleFrame,
+            box: box, display: screen.frame, bounds: screen.visibleFrame,
             otherScreens: NSScreen.screens.filter { $0 != screen }.map(\.visibleFrame),
             shortcut: hotKeyAvailable, stop: recorder.stop, discard: recorder.discard
         )
@@ -103,10 +99,10 @@ final class AppModel {
         beginRecording(recorder)
         Task {
             let hidden = [controls.outline, controls.controls].map { CGWindowID($0.windowNumber) }
-            let sources = ScreenCapture.sources(of: selection.box, hiding: hidden)
+            let sources = ScreenCapture.sources(of: box, hiding: hidden)
             var failure: Error?
             do {
-                let preview = try await recorder.record(box: selection.box, screen: screen,
+                let preview = try await recorder.record(box: box, screen: screen,
                                                         started: controls.startClock, ended: controls.hide)
                 if let preview, !recorder.discarded {
                     let display = NSScreen.screens.contains(screen) ? screen : NSScreen.main

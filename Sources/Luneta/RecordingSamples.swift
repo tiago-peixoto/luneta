@@ -23,7 +23,7 @@ final class RecordingSamples: @unchecked Sendable {
     private let scale: Double
     private var firstTime: Double?
     private var visible: Sample?
-    private var clean: Sample?
+    private var clean: [Sample] = []
     private var candidate: (tick: Int, visible: Sample, clean: Sample)?
     private var lastTick = -1
     private var failure: Error?
@@ -71,15 +71,15 @@ final class RecordingSamples: @unchecked Sendable {
     func receive(_ image: CGImage?, cursor: Bool, time: Double) {
         dispatchPrecondition(condition: .onQueue(queue))
         guard !finished, failure == nil, time.isFinite,
-              let image = image ?? (cursor ? visible : clean)?.image else { return }
+              let image = image ?? (cursor ? visible : clean.last)?.image else { return }
         let sample = Sample(time: time, image: image)
         if cursor {
             visible = sample
             if firstTime == nil { firstTime = time }
         } else {
-            clean = sample
+            clean = clean.suffix(2) + [sample]
         }
-        guard let firstTime, let visible, let clean else { return }
+        guard let firstTime, let visible, let clean = clean.last(where: { $0.time <= visible.time }) else { return }
         let elapsed = visible.time - firstTime
         guard elapsed >= 0, elapsed < Double(BoxRecorder.limit) else { return }
         let tick = min(Int(elapsed * 10 + 0.000001), BoxRecorder.limit * 10 - 1)
@@ -88,7 +88,6 @@ final class RecordingSamples: @unchecked Sendable {
 
         // A pointer-only refresh may have no clean counterpart. Keep the last clean pixels unless a closer match arrives.
         let distance = visible.time - clean.time
-        guard distance >= 0 else { return }
         if let candidate, candidate.visible.time - candidate.clean.time <= distance { return }
         candidate = (tick, visible, clean)
         if distance == 0 { appendCandidate() }

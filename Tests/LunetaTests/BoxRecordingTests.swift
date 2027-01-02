@@ -164,6 +164,75 @@ struct BoxRecordingTests {
         #expect(bars[1] < 0.3)
     }
 
+    @Test(arguments: [1, 2])
+    func lateVisibleStreamKeepsEveryChange(lag: Int) async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let samples = RecordingSamples(folder: root, size: .init(width: 240, height: 140, pixelsPerPoint: 1))
+        let clean = try (0..<3).map { try example($0) }
+        let pointer = try (0..<3).map { try example($0, pointer: true) }
+        func state(_ refresh: Int) -> Int { min(refresh / 4, 2) }
+        func time(_ refresh: Int) -> Double { 30 + Double(refresh) / 30 }
+        samples.queue.sync {
+            for refresh in 0..<lag { samples.receive(clean[state(refresh)], cursor: false, time: time(refresh)) }
+            for refresh in 0...12 {
+                samples.receive(clean[state(refresh + lag)], cursor: false, time: time(refresh + lag))
+                samples.receive(pointer[state(refresh)], cursor: true, time: time(refresh))
+            }
+        }
+        let frames = try await samples.finish(durationTenths: 4).draft.recording.frames
+        // The pictures change at 0.133 and 0.267 seconds, so the next tenths show them first.
+        #expect(frames.map(\.tenths) == [0, 2, 3])
+        let bars = try frames.map { frame in
+            let png = try #require(NSBitmapImageRep(data: try Data(contentsOf: frame.url)))
+            return try [64, 90].map { try #require(png.colorAt(x: $0, y: 124)?.usingColorSpace(.deviceRGB)).redComponent < 0.3 }
+        }
+        #expect(bars == [[false, false], [true, false], [true, true]])
+    }
+
+    @Test func movedCardSelectsAndRecordsOnItsNewScreen() throws {
+        let old = OffscreenScreen(bounds)
+        let frame = CGRect(x: -5900, y: -5000, width: 600, height: 500)
+        let new = OffscreenScreen(frame, visible: CGRect(x: -5900, y: -4920, width: 600, height: 390))
+        var selected: (box: CGRect, screen: NSScreen)?
+        var recorded: (comment: String, box: CGRect, screen: NSScreen)?
+        let overlay = SelectionOverlay(onSelect: { selected = ($0, $1) }, onRecord: { recorded = ($0, $1, $2) },
+                                       onCommit: { _ in }, onCancel: {})
+        overlay.screens = { [old] }
+        defer { overlay.hide() }
+        overlay.show(number: 1)
+        let window = try #require(overlay.windows.first)
+        let marquee = try #require(window.contentView as? MarqueeView)
+        marquee.showComposer(for: CGRect(x: 420, y: 450, width: 260, height: 120))
+        marquee.composer?.field.stringValue = "Keep my choice."
+        overlay.suspend()
+        overlay.screens = { [new] }
+        overlay.resume(notice: "Nothing was recorded")
+
+        let kept = try #require(marquee.composer)
+        #expect(new.visibleFrame.contains(window.convertToScreen(kept.frame)))
+        try press("Record", in: kept)
+        #expect(recorded?.comment == "Keep my choice.")
+        #expect(recorded?.screen === new)
+        #expect(recorded?.box == CGRect(x: -5560, y: -4620, width: 260, height: 120))
+
+        func mouse(_ type: NSEvent.EventType, _ x: CGFloat, _ y: CGFloat) throws -> NSEvent {
+            try #require(NSEvent.mouseEvent(with: type, location: CGPoint(x: x, y: y), modifierFlags: [], timestamp: 0,
+                                            windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+        }
+        marquee.mouseDown(with: try mouse(.leftMouseDown, 40, 170))
+        marquee.mouseDragged(with: try mouse(.leftMouseDragged, 240, 270))
+        marquee.mouseUp(with: try mouse(.leftMouseUp, 240, 270))
+        let box = CGRect(x: -5860, y: -4830, width: 200, height: 100)
+        #expect(selected?.box == box)
+        #expect(selected?.screen === new)
+        let card = try #require(marquee.composer)
+        #expect(new.visibleFrame.contains(window.convertToScreen(card.frame)))
+        try press("Record", in: card)
+        #expect(recorded?.box == box)
+        #expect(recorded?.screen === new)
+    }
+
     @Test(arguments: ["Stop", "Fail", "Unplug", "Discard"])
     func onlyDiscardClosesTheCardWhenNothingWasRecorded(ending: String) throws {
         let model = AppModel()
@@ -307,12 +376,14 @@ struct BoxRecordingTests {
 
 private final class OffscreenScreen: NSScreen {
     private let area: CGRect
+    private let visible: CGRect
 
-    init(_ area: CGRect) {
+    init(_ area: CGRect, visible: CGRect? = nil) {
         self.area = area
+        self.visible = visible ?? area
         super.init()
     }
 
     override var frame: NSRect { area }
-    override var visibleFrame: NSRect { area }
+    override var visibleFrame: NSRect { visible }
 }

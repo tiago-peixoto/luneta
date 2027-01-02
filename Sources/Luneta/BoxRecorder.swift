@@ -67,8 +67,8 @@ final class BoxRecorder: NSObject, SCStreamDelegate, SCRecordingOutputDelegate {
         config.showMouseClicks = cursor
         config.capturesAudio = false
         config.captureMicrophone = false
-        // The closest pair and latest image may both still hold a surface when the next frame arrives.
-        config.queueDepth = 5
+        // The closest pair and the last three images may all still hold a surface when the next frame arrives.
+        config.queueDepth = 7
         return config
     }
 
