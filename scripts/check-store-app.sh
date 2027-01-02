@@ -31,7 +31,7 @@ check_field() {
 check_field CFBundleIdentifier '^dev\.luneta\.Luneta$'
 check_field CFBundleShortVersionString '^[0-9]+\.[0-9]+\.[0-9]+$'
 check_field CFBundleVersion '^[1-9][0-9]*$'
-lipo -verify_arch arm64 "$app/$binary" || { echo 'Missing arm64 executable' >&2; exit 1; }
+lipo "$app/$binary" -verify_arch arm64 || { echo 'Missing arm64 executable' >&2; exit 1; }
 
 files=$(cd "$app" && find . -mindepth 1)
 code=$(cd "$app" && find . -type f -perm +111 ! -path "./$binary")
