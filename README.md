@@ -298,7 +298,7 @@ To [create a certificate](https://developer.apple.com/documentation/xcode/sharin
 Select your team and choose **Manage Certificates > + > Apple Development**.
 To request ad hoc signing explicitly, run `CODE_SIGN_IDENTITY=- scripts/build-app.sh`.
 
-- [LunetaCore](Sources/LunetaCore) handles sessions, folder access, prompts and problem reports independently of the interface.
+- [LunetaCore](Sources/LunetaCore) handles sessions, recording frames, folder access, prompts and problem reports independently of the interface.
 - [Luneta](Sources/Luneta) contains the panel, menu bar icon, shortcut, selection overlay, comment card, capture, updates, problem report and About window.
   [Theme.swift](Sources/Luneta/Theme.swift) defines the Observatory colours, heading font and shared controls.
 - [Resources](Resources) holds `Info.plist` (app settings), sandbox permissions and the layered icon for Icon Composer.

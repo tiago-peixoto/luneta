@@ -8,6 +8,10 @@ public struct Annotation: Identifiable, Equatable, Sendable {
     /// The windows under the marquee when it was captured. The user can remove them before copying.
     public var sources: [Source] = []
     public var imageSize: ImageSize?
+    public internal(set) var recording: Recording?
+
+    public var imageURLs: [URL] { recording?.sheets ?? [imageURL] }
+    var files: [URL] { recording?.files ?? [imageURL] }
 
     /// One window under the marquee, as recorded from the screen.
     public struct Source: Equatable, Sendable, Encodable {
@@ -56,7 +60,7 @@ public struct Annotation: Identifiable, Equatable, Sendable {
 }
 
 /// One prompt being composed: the overall note plus ordered screen annotations.
-/// Each session keeps its images, `session.json` and the last copied prompt in its own folder, and Luneta never deletes the folder.
+/// Each session keeps its images and videos, `session.json` and the last copied prompt in its own folder, and Luneta never deletes the folder.
 @MainActor
 @Observable
 public final class Session {
@@ -70,7 +74,7 @@ public final class Session {
     public private(set) var annotations: [Annotation] = []
     /// Where this session's files go; nil until a root is set. Created at the first write.
     public private(set) var folder: URL?
-    /// Why the last write of `session.json` failed; nil once a write succeeds.
+    /// Why the last write of `session.json`, a capture or a recording failed; nil once a write succeeds.
     public private(set) var saveError: String?
 
     private var root: URL?
@@ -89,11 +93,22 @@ public final class Session {
         self.folder = folder
         saveError = nil
         if !annotations.isEmpty { try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true) }
-        // An image that cannot be copied, such as one on a disk that is gone, keeps its old path.
         annotations = annotations.map { old in
-            let copy = folder.appendingPathComponent(old.imageURL.lastPathComponent)
-            guard (try? FileManager.default.copyItem(at: old.imageURL, to: copy)) != nil else { return old }
-            return Annotation(id: old.id, imageURL: copy, comment: old.comment, sources: old.sources, imageSize: old.imageSize)
+            // An unavailable disk leaves the original absolute path in the session record.
+            func copy(_ url: URL) -> URL {
+                let destination = folder.appendingPathComponent(url.lastPathComponent)
+                do {
+                    try FileManager.default.copyItem(at: url, to: destination)
+                    return destination
+                } catch {
+                    return url
+                }
+            }
+            let recording = old.recording?.copyingFiles { url, _ in copy(url) }
+            var moved = Annotation(id: old.id, imageURL: recording?.sheets.first ?? copy(old.imageURL),
+                                   comment: old.comment, sources: old.sources, imageSize: old.imageSize)
+            moved.recording = recording
+            return moved
         }
         save()
     }
@@ -130,11 +145,51 @@ public final class Session {
         return annotation
     }
 
+    @discardableResult
+    public func addAnnotation(
+        recording draft: RecordingDraft, comment: String = "", sources: [Annotation.Source] = []
+    ) throws -> Annotation {
+        guard let folder else { throw NoFolder() }
+        captureCount += 1
+        let recording = draft.recording
+        let base = "capture-\(captureCount)"
+        var written: [URL] = []
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            // Keep the draft intact until every file has copied, so a failed save can be retried.
+            let saved = try recording.copyingFiles { source, suffix in
+                guard try source.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else {
+                    throw CocoaError(.fileReadCorruptFile)
+                }
+                let url = folder.appendingPathComponent(base + suffix)
+                try FileManager.default.copyItem(at: source, to: url)
+                written.append(url)
+                return url
+            }
+            var annotation = Annotation(id: UUID(), imageURL: saved.sheets[0], comment: comment,
+                                        sources: sources, imageSize: saved.size)
+            annotation.recording = saved
+            annotations.append(annotation)
+            save()
+            for url in recording.files { try? FileManager.default.removeItem(at: url) }
+            return annotation
+        } catch {
+            for url in written { try? FileManager.default.removeItem(at: url) }
+            saveError = "Could not save the recording: \(error.localizedDescription)"
+            throw error
+        }
+    }
+
     public func remove(_ id: UUID) throws {
         guard let index = annotations.firstIndex(where: { $0.id == id }) else { return }
         let removed = annotations.remove(at: index)
         save()
-        try FileManager.default.removeItem(at: removed.imageURL)
+        var failure: Error?
+        for url in removed.files {
+            do { try FileManager.default.removeItem(at: url) }
+            catch { failure = failure ?? error }
+        }
+        if let failure { throw failure }
     }
 
     /// Does nothing when the annotation is gone, so a field that outlives its row cannot write to another one.
@@ -184,14 +239,23 @@ public final class Session {
         }
     }
 
-    /// `image` is the file name inside the session folder, so the record still matches after the folder moves.
-    /// An image left outside the folder, because it could not be copied there, keeps its full path.
+    /// Each image and video path is the file name inside the session folder, so the record still matches after the folder moves.
+    /// A file left outside the folder, because it could not be copied there, keeps its full path.
     private struct Record: Encodable {
         struct Capture: Encodable {
             let image: String
             let comment: String
             let sources: [Annotation.Source]
             let imageSize: Annotation.ImageSize?
+            let sheets: [String]?
+            let frames: [Frame]?
+            let video: String?
+            let durationTenths: Int?
+        }
+
+        struct Frame: Encodable {
+            let image: String
+            let tenths: Int
         }
 
         let note: String
@@ -199,10 +263,18 @@ public final class Session {
 
         @MainActor init(_ session: Session) {
             note = session.note
-            annotations = session.annotations.map {
-                Capture(
-                    image: $0.imageURL.deletingLastPathComponent().path == session.folder?.path ? $0.imageURL.lastPathComponent : $0.imageURL.path,
-                    comment: $0.comment, sources: $0.sources, imageSize: $0.imageSize)
+            let folder = session.folder
+            func path(_ url: URL) -> String {
+                url.deletingLastPathComponent().path == folder?.path ? url.lastPathComponent : url.path
+            }
+            annotations = session.annotations.map { annotation in
+                let recording = annotation.recording
+                return Capture(
+                    image: path(annotation.imageURL), comment: annotation.comment,
+                    sources: annotation.sources, imageSize: annotation.imageSize,
+                    sheets: recording?.sheets.map(path),
+                    frames: recording?.frames.map { Frame(image: path($0.url), tenths: $0.tenths) },
+                    video: recording.map { path($0.video) }, durationTenths: recording?.durationTenths)
             }
         }
     }
