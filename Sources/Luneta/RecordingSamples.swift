@@ -86,11 +86,10 @@ final class RecordingSamples: @unchecked Sendable {
         guard tick > lastTick else { return }
         if let candidate, tick != candidate.tick { appendCandidate() }
 
-        // A pointer-only refresh may have no clean counterpart. Keep the last clean pixels
-        // unless a closer match arrives, and never pair with a future change more than a frame away.
-        let distance = abs(visible.time - clean.time)
-        if clean.time - visible.time > 1.0 / 30 + 0.001 { return }
-        if let candidate, abs(candidate.visible.time - candidate.clean.time) <= distance { return }
+        // A pointer-only refresh may have no clean counterpart. Keep the last clean pixels unless a closer match arrives.
+        let distance = visible.time - clean.time
+        guard distance >= 0 else { return }
+        if let candidate, candidate.visible.time - candidate.clean.time <= distance { return }
         candidate = (tick, visible, clean)
         if distance == 0 { appendCandidate() }
     }

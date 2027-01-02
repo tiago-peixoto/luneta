@@ -29,7 +29,7 @@ final class AppModel {
     private(set) var review: RecordingReview?
     var isRecording: Bool { recorder != nil && review == nil }
 
-    @ObservationIgnored private lazy var overlay = SelectionOverlay(
+    @ObservationIgnored private(set) lazy var overlay = SelectionOverlay(
         onSelect: { [weak self] rect, screen in self?.capture(rect, on: screen) },
         onRecord: { [weak self] comment in self?.record(comment) },
         onCommit: { [weak self] comment in self?.commit(comment) },
@@ -74,8 +74,7 @@ final class AppModel {
     }
 
     func stopAnnotating() {
-        if isRecording { recorder?.discard() }
-        else if isAnnotating { toggleAnnotating() }
+        if isAnnotating { toggleAnnotating() }
     }
 
     // Captured as soon as the marquee is drawn, so the image shows the screen as it was selected.
@@ -105,6 +104,7 @@ final class AppModel {
         Task {
             let hidden = [controls.outline, controls.controls].map { CGWindowID($0.windowNumber) }
             let sources = ScreenCapture.sources(of: selection.box, hiding: hidden)
+            var failure: Error?
             do {
                 let preview = try await recorder.record(box: selection.box, screen: screen,
                                                         started: controls.startClock, ended: controls.hide)
@@ -115,26 +115,32 @@ final class AppModel {
                     return
                 }
             } catch {
-                if !recorder.discarded { status = "Recording failed: \(error.localizedDescription)" }
+                failure = error
             }
             controls.hide()
-            endRecording()
+            endRecording(failure: failure)
         }
     }
 
     func beginRecording(_ recorder: BoxRecorder) {
-        pendingCapture?.cancel()
-        pendingCapture = nil
-        overlay.hide()
+        status = nil
+        overlay.suspend()
         isAnnotating = true
         self.recorder = recorder
         onAnnotatingChange(true)
     }
 
-    func endRecording() {
-        recorder?.cleanUp()
-        recorder = nil
-        stopAnnotating()
+    func endRecording(failure: Error? = nil) {
+        guard let recorder else { return }
+        recorder.cleanUp()
+        self.recorder = nil
+        guard !recorder.discarded else {
+            stopAnnotating()
+            return
+        }
+        if let failure { status = "Recording failed: \(failure.localizedDescription)" }
+        onAnnotatingChange(true)
+        overlay.resume(notice: "Nothing was recorded")
     }
 
     func showPreview(_ preview: RecordingPreview, comment: String, sources: [Annotation.Source], bounds: CGRect) {

@@ -84,7 +84,7 @@ struct BoxRecordingTests {
         #expect(recorder.stopped && !recorder.discarded)
         #expect(model.isRecording && model.isAnnotating)
         model.endRecording()
-        #expect(!model.isAnnotating)
+        #expect(!model.isRecording && model.isAnnotating)
         #expect(BoxRecorder.limit == 15)
         let timed = BoxRecorder(root: root)
         await timed.waitForStop(limit: .zero)
@@ -137,6 +137,71 @@ struct BoxRecordingTests {
         let clean = try #require(NSBitmapImageRep(cgImage: first).colorAt(x: 64, y: 124)?.usingColorSpace(.deviceRGB))
         #expect(clean.redComponent > 0.8)
         #expect(saved.redComponent < 0.3)
+    }
+
+    @Test func cleanChangeArrivingFirstKeepsTheChangedPicture() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let samples = RecordingSamples(folder: root, size: .init(width: 240, height: 140, pixelsPerPoint: 1))
+        let before = try example(0), after = try example(1)
+        let beforePointer = try example(0, pointer: true), afterPointer = try example(1, pointer: true)
+        samples.queue.sync {
+            samples.receive(before, cursor: false, time: 30)
+            samples.receive(beforePointer, cursor: true, time: 30)
+            for time in [30.1, 30.133, 30.167] { samples.receive(beforePointer, cursor: true, time: time) }
+            samples.receive(after, cursor: false, time: 30.2)
+            samples.receive(afterPointer, cursor: true, time: 30.2)
+        }
+        let frames = try await samples.finish(durationTenths: 3).draft.recording.frames
+        #expect(frames.map(\.tenths) == [0, 2])
+        // The bar under the circles reaches x 64 only after the change.
+        let bars = try frames.map { frame in
+            let png = try #require(NSBitmapImageRep(data: try Data(contentsOf: frame.url)))
+            return try #require(png.colorAt(x: 64, y: 124)?.usingColorSpace(.deviceRGB)).redComponent
+        }
+        try #require(bars.count == 2)
+        #expect(bars[0] > 0.8)
+        #expect(bars[1] < 0.3)
+    }
+
+    @Test(arguments: ["Stop", "Fail", "Unplug", "Discard"])
+    func onlyDiscardClosesTheCardWhenNothingWasRecorded(ending: String) throws {
+        let model = AppModel()
+        let screen = OffscreenScreen(bounds)
+        model.overlay.screens = { [screen] }
+        defer { model.overlay.hide() }
+        model.overlay.show(number: 1)
+        let window = try #require(model.overlay.windows.first)
+        let marquee = try #require(window.contentView as? MarqueeView)
+        let box = CGRect(x: 10, y: 250, width: 260, height: 120)
+        marquee.showComposer(for: box)
+        let editor = try #require(marquee.composer?.field.currentEditor() as? NSTextView)
+        editor.insertText("Keep my choice.", replacementRange: NSRange(location: 0, length: 0))
+        let recorder = BoxRecorder(root: root)
+        model.beginRecording(recorder)
+        #expect(!window.isVisible)
+
+        let other = OffscreenScreen(bounds.offsetBy(dx: -900, dy: 0))
+        if ending == "Unplug" { model.overlay.screens = { [other] } }
+        if ending == "Discard" { recorder.discard() } else { recorder.stop() }
+        model.endRecording(failure: ending == "Stop" ? nil : CocoaError(.fileWriteUnknown))
+
+        #expect(!model.isRecording)
+        #expect(model.isAnnotating == (ending != "Discard"))
+        #expect(window.isVisible == (ending != "Discard"))
+        #expect((model.status != nil) == ["Fail", "Unplug"].contains(ending))
+        if ending == "Discard" {
+            #expect(model.overlay.windows.isEmpty)
+            return
+        }
+        let card = try #require(marquee.composer)
+        #expect(window.frame == (ending == "Unplug" ? other : screen).frame)
+        #expect(marquee.selection == box)
+        #expect(card.field.accessibilityHelp() == "Nothing was recorded")
+        var text = ""
+        marquee.onRecord = { text = $0 }
+        try press("Record", in: card)
+        #expect(text == "Keep my choice.")
     }
 
     @Test(arguments: [true, false])
@@ -240,49 +305,14 @@ struct BoxRecordingTests {
     }
 }
 
-extension BoxRecordingTests {
-    @Test(.enabled(if: ProcessInfo.processInfo.environment["LUNETA_RECORDING_OUTPUT"] != nil))
-    func renderRecording() throws {
-        defer { try? FileManager.default.removeItem(at: root) }
-        let output = URL(fileURLWithPath: try #require(ProcessInfo.processInfo.environment["LUNETA_RECORDING_OUTPUT"]))
-        try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
-        let preview = try makePreview(BoxRecorder(root: root))
-        let stage = CGRect(x: 0, y: 0, width: 520, height: 440)
-        let box = CGRect(x: 80, y: 188, width: 360, height: 210)
-        let comment = "Keep the selected color when I reopen this."
-        for dark in [false, true] {
-            let appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
-            let card = NSWindow(contentRect: stage, styleMask: .borderless, backing: .buffered, defer: false)
-            let marquee = MarqueeView(number: 1, visibleBounds: stage, onCommit: { _ in }, onCancel: {})
-            card.contentView = marquee
-            marquee.showComposer(for: box)
-            card.makeFirstResponder(nil)
-            marquee.composer?.field.stringValue = comment
-            let overlay = RecordingOverlay(box: box, display: stage, bounds: stage, otherScreens: [], shortcut: true, stop: {}, discard: {})
-            overlay.bar.showTime(3)
-            let review = RecordingReview(number: 1, preview: preview, comment: comment, bounds: stage, save: { _ in }, cancel: {})
-            review.makeFirstResponder(nil)
-            for (name, windows) in [("card", [card]), ("record", [overlay.outline, overlay.controls]), ("save", [review])] {
-                let bitmap = try #require(NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 1040, pixelsHigh: 880,
-                    bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
-                    colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0))
-                let context = try #require(NSGraphicsContext(bitmapImageRep: bitmap))
-                let canvas = context.cgContext
-                canvas.scaleBy(x: 2, y: 2)
-                canvas.setFillColor(Palette.rgb(dark ? 0x172221 : 0xE3EBE7).cgColor)
-                canvas.fill(stage)
-                if name != "save" { canvas.draw(try example(name == "card" ? 0 : 1, pointer: name == "record"), in: box) }
-                for window in windows {
-                    window.appearance = appearance
-                    let view = try #require(window.contentView)
-                    view.layoutSubtreeIfNeeded()
-                    let layer = try #require(view.bitmapImageRepForCachingDisplay(in: view.bounds))
-                    view.cacheDisplay(in: view.bounds, to: layer)
-                    canvas.draw(try #require(layer.cgImage), in: window.frame)
-                }
-                let file = output.appending(path: "\(name)-\(dark ? "dark" : "light").png")
-                try #require(bitmap.representation(using: .png, properties: [:])).write(to: file)
-            }
-        }
+private final class OffscreenScreen: NSScreen {
+    private let area: CGRect
+
+    init(_ area: CGRect) {
+        self.area = area
+        super.init()
     }
+
+    override var frame: NSRect { area }
+    override var visibleFrame: NSRect { area }
 }

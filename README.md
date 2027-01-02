@@ -46,6 +46,7 @@ Luneta saves these files in [your session folder](#folders-and-sessions) and nev
 
 Choose **Record** after drawing a box.
 Luneta keeps any comment you typed.
+If nothing could be recorded, the comment card opens again with your text.
 When the timer starts, use the app inside the red frame.
 The app still receives your clicks and keys, including <kbd>Escape</kbd>.
 

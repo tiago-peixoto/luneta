@@ -9,6 +9,12 @@ final class CommentComposer: NSView, NSTextFieldDelegate {
 
     let field = NSTextField()
     var onHeightChange: () -> Void = {}
+    var notice: String? {
+        didSet {
+            field.setAccessibilityHelp(notice)
+            needsDisplay = true
+        }
+    }
     private let heading: String
     private let sheet: NSScrollView?
     private let recordButton: PillButton?
@@ -115,7 +121,7 @@ final class CommentComposer: NSView, NSTextFieldDelegate {
         card.fill()
         Palette.border.setStroke()
         card.stroke()
-        NSAttributedString(string: heading, attributes: [
+        NSAttributedString(string: [heading, notice].compactMap(\.self).joined(separator: "   ·   "), attributes: [
             .font: NSFont.systemFont(ofSize: 11, weight: .medium), .foregroundColor: Palette.muted,
         ]).draw(baselineAt: CGPoint(x: Self.padding, y: 28))
     }

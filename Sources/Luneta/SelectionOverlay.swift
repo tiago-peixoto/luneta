@@ -7,7 +7,8 @@ import AppKit
 final class SelectionOverlay {
     static let level = NSWindow.Level.statusBar
 
-    private var windows: [NSWindow] = []
+    var screens: () -> [NSScreen] = { NSScreen.screens }
+    private(set) var windows: [NSWindow] = []
     private let onRecord: (String) -> Void
     private let onSelect: (CGRect, NSScreen) -> Void
     private let onCommit: (String) -> Void
@@ -23,7 +24,7 @@ final class SelectionOverlay {
 
     /// `number` is the number the new annotation will get, shown on the selection's badge.
     func show(number: Int) {
-        windows = NSScreen.screens.map { screen in
+        windows = screens().map { screen in
             let window = OverlayWindow(contentRect: screen.frame, styleMask: .borderless, backing: .buffered, defer: false)
             window.isReleasedWhenClosed = false
             window.level = Self.level
@@ -53,6 +54,21 @@ final class SelectionOverlay {
 
     /// The overlay's windows, as the window server numbers them, so captures can leave them out.
     var windowIDs: [CGWindowID] { windows.map { CGWindowID($0.windowNumber) } }
+
+    func suspend() {
+        windows.forEach { $0.orderOut(nil) }
+    }
+
+    func resume(notice: String) {
+        windows.forEach { $0.orderFrontRegardless() }
+        guard let window = windows.first(where: { ($0.contentView as? MarqueeView)?.composer != nil }),
+              let view = window.contentView as? MarqueeView else { return }
+        if let first = screens().first, !screens().contains(where: { $0.frame == window.frame }) {
+            window.setFrame(first.frame, display: true)
+        }
+        window.makeKeyAndOrderFront(nil)
+        view.showNotice(notice)
+    }
 
     func hide() {
         windows.forEach { $0.orderOut(nil) }
@@ -153,6 +169,13 @@ final class MarqueeView: NSView {
         placeComposer()
         window?.makeFirstResponder(composer.field)
         needsDisplay = true
+    }
+
+    func showNotice(_ notice: String) {
+        guard let composer else { return }
+        composer.notice = notice
+        placeComposer()
+        if composer.field.currentEditor() == nil { window?.makeFirstResponder(composer.field) }
     }
 
     private func placeComposer() {
