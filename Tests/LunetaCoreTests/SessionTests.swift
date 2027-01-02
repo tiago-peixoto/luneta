@@ -45,13 +45,13 @@ final class SessionTests {
         let session = Session(root: root)
         let size = Annotation.ImageSize(width: 800, height: 400, pixelsPerPoint: 2)
         let annotation = try session.addAnnotation(
-            png: png, comment: "Look here", sources: [Annotation.Source(app: "Dia", window: "Private page")!], imageSize: size
+            png: png, comment: "Look here", sources: [Annotation.Source(app: "Dia", window: "Private page", url: "https://a.com/x")!], imageSize: size
         )
-        #expect(session.prompt.contains("> app: Dia\n> window: Private page\n"))
+        #expect(session.prompt.contains("> app: Dia\n> window: Private page\n> url: https://a.com/x\n"))
         session.removeSources(of: annotation.id)
         #expect(session.annotations[0].caption == nil)
         #expect(session.annotations[0].comment == "Look here")
-        #expect(!session.prompt.contains("Dia") && !session.prompt.contains("Private page"))
+        #expect(!session.prompt.contains("Dia") && !session.prompt.contains("Private page") && !session.prompt.contains("a.com"))
         #expect(session.prompt.contains("<observed>\n> image: 800x400 px, 2 px per point\n</observed>"))
     }
 
@@ -95,7 +95,7 @@ final class SessionTests {
         session.note = "Overall ask"
         let size = Annotation.ImageSize(width: 800, height: 400, pixelsPerPoint: 2)
         let first = try session.addAnnotation(
-            png: png, comment: "Look here", sources: [Annotation.Source(app: "Dia", window: "Pricing")!], imageSize: size
+            png: png, comment: "Look here", sources: [Annotation.Source(app: "Dia", window: "Pricing", url: "https://a.com/x")!], imageSize: size
         )
         let second = try session.addAnnotation(png: png, comment: "Gone", sources: [Annotation.Source(app: "Mail", window: nil)!])
         session.setComment("Look closer", of: first.id)
@@ -104,7 +104,7 @@ final class SessionTests {
         #expect(captures.count == 2)
         #expect(captures[0]["image"] as? String == "capture-1.png")
         #expect(captures[0]["comment"] as? String == "Look closer")
-        #expect(captures[0]["sources"] as? [[String: String]] == [["app": "Dia", "window": "Pricing"]])
+        #expect(captures[0]["sources"] as? [[String: String]] == [["app": "Dia", "window": "Pricing", "url": "https://a.com/x"]])
         #expect(captures[0]["imageSize"] as? [String: Double] == ["width": 800, "height": 400, "pixelsPerPoint": 2])
         #expect(captures[1]["sources"] as? [[String: String]] == [["app": "Mail"]])
 

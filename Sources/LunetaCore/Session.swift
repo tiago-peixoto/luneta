@@ -13,12 +13,27 @@ public struct Annotation: Identifiable, Equatable, Sendable {
     public struct Source: Equatable, Sendable, Encodable {
         public let app: String
         public let window: String?
+        /// The address of the web page in the window, without the parts that can carry a secret.
+        public let url: String?
 
         /// Nil when the app name is empty: a source line must never print an empty value.
-        public init?(app: String, window: String?) {
+        public init?(app: String, window: String?, url: String? = nil) {
             guard let app = Self.clean(app) else { return nil }
             self.app = app
             self.window = window.flatMap(Self.clean)
+            self.url = url.flatMap(Self.cleanAddress)
+        }
+
+        // Other schemes can carry page content (data:) or a document path (file:).
+        private static func cleanAddress(_ value: String) -> String? {
+            guard var parts = URLComponents(string: value), ["http", "https"].contains(parts.scheme?.lowercased()),
+                  parts.host?.isEmpty == false else { return nil }
+            parts.user = nil
+            parts.password = nil
+            parts.query = nil
+            parts.fragment = nil
+            // Left out when too long, because a cut address is a wrong one.
+            return parts.string.flatMap { $0.count <= 200 ? $0 : nil }
         }
 
         // A web page chooses its own title, so a line break in it must not start a new prompt line.
@@ -49,9 +64,9 @@ public struct Annotation: Identifiable, Equatable, Sendable {
         self.imageSize = imageSize
     }
 
-    /// The panel's line under the comment: exactly the app and window values the prompt sends.
+    /// The panel's line under the comment: exactly the app, window and page address values the prompt sends.
     public var caption: String? {
-        sources.isEmpty ? nil : sources.map { [$0.app, $0.window].compactMap { $0 }.joined(separator: " · ") }.joined(separator: " + ")
+        sources.isEmpty ? nil : sources.map { [$0.app, $0.window, $0.url].compactMap { $0 }.joined(separator: " · ") }.joined(separator: " + ")
     }
 }
 
@@ -144,7 +159,7 @@ public final class Session {
         save()
     }
 
-    /// Drops the app and window lines of one annotation, so its prompt carries no screen text.
+    /// Drops the app, window and page address lines of one annotation, so its prompt carries no screen text.
     public func removeSources(of id: UUID) {
         guard let index = annotations.firstIndex(where: { $0.id == id }) else { return }
         annotations[index].sources = []

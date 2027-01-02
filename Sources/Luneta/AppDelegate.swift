@@ -6,7 +6,7 @@ import Sparkle
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenuItemValidation {
-    private let model = AppModel()
+    private let model = AppModel(browserReader: { BrowserEvents(pid: $0) })
     private var panel: NSPanel!
     private var statusItem: NSStatusItem!
     private var hotKey: HotKey?
@@ -306,6 +306,7 @@ private struct OverflowMenu: View {
             Button("Copy images") { model.copyImages(model.session.annotations) }
                 .disabled(model.session.annotations.isEmpty)
             Button("Change folder…") { model.chooseImageFolder() }
+            Toggle("Include page address", isOn: Binding(get: { model.includesPageAddress }, set: { _ in model.togglePageAddress() }))
             Divider()
             Button("Quit Luneta") { NSApp.terminate(nil) }
         } label: {

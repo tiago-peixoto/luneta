@@ -4,12 +4,16 @@ import CoreGraphics
 public enum WindowAttribution {
     /// One entry of the window list, in its coordinates: origin at the top-left of the main display.
     public struct Window: Sendable {
+        public let id: CGWindowID
+        public let pid: pid_t
         public let bounds: CGRect
         public let layer: Int
         public let app: String
         public let title: String?
 
-        public init(bounds: CGRect, layer: Int, app: String, title: String?) {
+        public init(id: CGWindowID, pid: pid_t, bounds: CGRect, layer: Int, app: String, title: String?) {
+            self.id = id
+            self.pid = pid
             self.bounds = bounds
             self.layer = layer
             self.app = app
@@ -19,7 +23,7 @@ public enum WindowAttribution {
 
     /// The windows that cover at least a third of `rect`, largest share first.
     /// `windows` must be ordered front to back. A point belongs to the first ordinary window that contains it.
-    public static func sources(in rect: CGRect, windows: [Window]) -> [Annotation.Source] {
+    public static func marked(by rect: CGRect, in windows: [Window]) -> [Window] {
         // The Dock (layer 20) and menu bar items (layer 25) cover the whole screen, and say nothing about the region.
         let ordinary = windows.filter { (0...8).contains($0.layer) }
         let grid = 24
@@ -34,6 +38,6 @@ public enum WindowAttribution {
         return hits.indices
             .filter { hits[$0] * 3 >= grid * grid }
             .sorted { hits[$0] != hits[$1] ? hits[$0] > hits[$1] : $0 < $1 }
-            .compactMap { Annotation.Source(app: ordinary[$0].app, window: ordinary[$0].title) }
+            .map { ordinary[$0] }
     }
 }

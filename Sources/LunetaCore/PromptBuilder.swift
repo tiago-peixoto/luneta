@@ -37,6 +37,7 @@ public enum PromptBuilder {
         for source in annotation.sources {
             lines.append("> app: \(source.app)")
             if let window = source.window { lines.append("> window: \(window)") }
+            if let url = source.url { lines.append("> url: \(url)") }
         }
         if let size = annotation.imageSize {
             let scale = size.pixelsPerPoint.formatted(.number.precision(.fractionLength(0...2)).grouping(.never).locale(Locale(identifier: "en_US_POSIX")))

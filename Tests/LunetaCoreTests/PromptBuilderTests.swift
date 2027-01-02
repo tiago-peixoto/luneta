@@ -109,6 +109,22 @@ struct PromptBuilderTests {
         #expect(prompt.contains("<observed>\n> app: Dia\n> window: Docs\n> app: Ghostty\n</observed>"))
     }
 
+    @Test func thePageAddressSitsBetweenTheWindowAndTheImage() {
+        let prompt = PromptBuilder.build(note: "", annotations: [
+            annotation("/tmp/1.png", "Cut off",
+                       sources: [.init(app: "Google Chrome", window: "Create account", url: "http://localhost:5173/signup?step=2")],
+                       size: .init(width: 1040, height: 1120, pixelsPerPoint: 2)),
+        ])
+        #expect(prompt.contains("""
+            <observed>
+            > app: Google Chrome
+            > window: Create account
+            > url: http://localhost:5173/signup
+            > image: 1040x1120 px, 2 px per point
+            </observed>
+            """))
+    }
+
     @Test func emptyCommentIsMarked() {
         let prompt = PromptBuilder.build(note: "", annotations: [annotation("/tmp/a.png", "  ")])
         #expect(prompt.contains("<comment>(no comment)</comment>"))
@@ -146,6 +162,8 @@ struct SourceTests {
         #expect(Annotation(id: UUID(), imageURL: url, comment: "").caption == nil)
         let one = Annotation(id: UUID(), imageURL: url, comment: "", sources: [Annotation.Source(app: "Preview", window: "mock.pdf")!])
         #expect(one.caption == "Preview · mock.pdf")
+        let page = Annotation(id: UUID(), imageURL: url, comment: "", sources: [Annotation.Source(app: "Dia", window: "Docs", url: "https://a.com/x?y")!])
+        #expect(page.caption == "Dia · Docs · https://a.com/x")
         let two = Annotation(id: UUID(), imageURL: url, comment: "",
                              sources: [Annotation.Source(app: "Dia", window: "Docs")!, Annotation.Source(app: "Finder", window: nil)!])
         #expect(two.caption == "Dia · Docs + Finder")
