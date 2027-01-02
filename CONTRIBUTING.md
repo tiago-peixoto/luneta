@@ -37,6 +37,20 @@ It uses `Resources/Store-Info.plist` and `Resources/Store.entitlements`, so chan
 `scripts/check-store-app.sh` fails the build when an updater or a sandbox exception is back.
 `scripts/build-app.sh store` signs for this Mac only, not for the store.
 
+### Package for the Mac App Store
+
+Copy both full names from `security find-identity -v` and use the [Mac App Store Connect profile](https://developer.apple.com/help/account/provisioning-profiles/create-an-app-store-provisioning-profile/) for `dev.luneta.Luneta`.
+
+```sh
+export STORE_APP_IDENTITY='Apple Distribution: Example (TEAMID)'
+export STORE_INSTALLER_IDENTITY='3rd Party Mac Developer Installer: Example (TEAMID)'
+export STORE_PROFILE='/path/to/Luneta.provisionprofile'
+scripts/build-app.sh package
+```
+
+The script checks the [signed app](https://developer.apple.com/documentation/xcode/creating-distribution-signed-code-for-the-mac) and the [installer package](https://developer.apple.com/documentation/xcode/packaging-mac-software-for-distribution) locally.
+It writes `build/store/Luneta.pkg` without uploading it.
+
 ### One copy at a time
 
 Luneta runs as one copy at a time, because copies share one image folder and the Control-Option-A shortcut.

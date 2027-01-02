@@ -46,3 +46,4 @@ jobs:
       - run: scripts/build-app.sh store
         env:
           CODE_SIGN_IDENTITY: '-'
+      - run: sh Tests/ReleaseTests/store-package.sh

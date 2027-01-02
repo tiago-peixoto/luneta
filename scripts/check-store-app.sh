@@ -8,6 +8,7 @@ set -eu
 # In a UTF-8 locale grep skips lines with a broken character, which is how strings prints "Check for Updates…".
 export LC_ALL=C
 app=$1
+root=$(cd "$(dirname "$0")/.." && pwd)
 binary=Contents/MacOS/Luneta
 failed=0
 # refuse WHAT PATTERN TEXT
@@ -17,6 +18,20 @@ refuse() {
         failed=1
     fi
 }
+
+check_field() {
+    actual=$(plutil -extract "$1" raw -expect string "$app/Contents/Info.plist")
+    expected=$(plutil -extract "$1" raw -expect string "$root/Resources/Store-Info.plist")
+    if [ "$actual" != "$expected" ] || ! printf '%s\n' "$actual" | grep -Eq "$2"; then
+        echo "Invalid store $1: $actual" >&2
+        exit 1
+    fi
+}
+
+check_field CFBundleIdentifier '^dev\.luneta\.Luneta$'
+check_field CFBundleShortVersionString '^[0-9]+\.[0-9]+\.[0-9]+$'
+check_field CFBundleVersion '^[1-9][0-9]*$'
+lipo -verify_arch arm64 "$app/$binary" || { echo 'Missing arm64 executable' >&2; exit 1; }
 
 files=$(cd "$app" && find . -mindepth 1)
 code=$(cd "$app" && find . -type f -perm +111 ! -path "./$binary")
