@@ -327,6 +327,31 @@ struct BoxRecordingTests {
         #expect(board.pasteboardItems?.compactMap { $0.string(forType: .fileURL) } == (annotation.imageURLs + [still.imageURL]).map(\.absoluteString))
     }
 
+    @Test func shortcutDuringReviewKeepsTheRecordingAndEditedComment() throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let model = AppModel()
+        model.session.setRoot(root)
+        let recorder = BoxRecorder(root: root)
+        model.beginRecording(recorder)
+        recorder.stop()
+        model.showPreview(try makePreview(recorder), comment: "Before", sources: [], bounds: bounds)
+        let review = try #require(model.review)
+        defer { review.orderOut(nil) }
+        let editor = try #require(review.composer.field.currentEditor() as? NSTextView)
+        editor.string = "After"
+
+        model.toggleAnnotating()
+        #expect(model.review === review && review.isVisible)
+        #expect(model.isAnnotating)
+        #expect(FileManager.default.fileExists(atPath: recorder.folder.path))
+
+        try press("Save", in: review.composer)
+        #expect(!model.isAnnotating && !review.isVisible)
+        let annotation = try #require(model.session.annotations.first)
+        #expect(annotation.comment == "After")
+        #expect(annotation.recording?.frames.count == 7)
+    }
+
     private func press(_ title: String, in view: NSView) throws {
         let button = try #require(view.subviews.compactMap { $0 as? NSButton }.first { $0.title == title })
         let action = try #require(button.action)

@@ -47,16 +47,16 @@ final class AppModel {
             recorder?.stop()
             return
         }
+        if let review {
+            onAnnotatingChange(true)
+            review.makeKeyAndOrderFront(nil)
+            return
+        }
         if isAnnotating {
-            review?.orderOut(nil)
-            review = nil
-            recorder?.cleanUp()
-            recorder = nil
-            overlay.hide()
-            pendingCapture?.cancel()
-            pendingCapture = nil
-            isAnnotating = false
-        } else if session.folder == nil && !chooseImageFolder() {
+            stopAnnotating()
+            return
+        }
+        if session.folder == nil && !chooseImageFolder() {
             status = Self.noFolderStatus
         } else if CGPreflightScreenCaptureAccess() || CGRequestScreenCaptureAccess() {
             needsScreenPermission = false
@@ -72,7 +72,16 @@ final class AppModel {
     }
 
     func stopAnnotating() {
-        if isAnnotating { toggleAnnotating() }
+        guard isAnnotating, !isRecording else { return }
+        review?.orderOut(nil)
+        review = nil
+        recorder?.cleanUp()
+        recorder = nil
+        overlay.hide()
+        pendingCapture?.cancel()
+        pendingCapture = nil
+        isAnnotating = false
+        onAnnotatingChange(false)
     }
 
     // Captured as soon as the marquee is drawn, so the image shows the screen as it was selected.

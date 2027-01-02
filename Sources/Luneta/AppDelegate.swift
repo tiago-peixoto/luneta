@@ -230,9 +230,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         case #selector(copyImages): !model.session.annotations.isEmpty
         case #selector(newSession): !model.session.isEmpty
         #if DirectDownload
-        case #selector(checkForUpdates): !model.isRecording && updaterController?.canCheckForUpdates ?? false
+        case #selector(checkForUpdates): model.recorder == nil && updaterController?.canCheckForUpdates ?? false
         #endif
-        case #selector(reportProblem), #selector(showAbout): !model.isRecording
+        case #selector(reportProblem), #selector(showAbout): model.recorder == nil
         default: true
         }
     }

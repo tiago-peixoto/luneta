@@ -33,7 +33,7 @@ struct PanelView: View {
             Color.clear.frame(height: 246)
             TitleBlock(heading: "Look closer.", subtitle: "Luneta does not upload your work · Current session", status: Self.statusLine(model))
             Button(action: model.toggleAnnotating) {
-                Text(model.isRecording ? "Stop recording" : model.isAnnotating ? "Stop annotating" : "Annotate screen")
+                Text(model.isRecording ? "Stop recording" : model.review != nil ? "Show recording" : model.isAnnotating ? "Stop annotating" : "Annotate screen")
             }
             .buttonStyle(PanelButtonStyle(kind: .primary, shortcut: model.hotKeyAvailable ? HotKey.display : nil))
             .accessibilityHint(model.hotKeyAvailable ? "Shortcut: Control-Option-A" : "")
