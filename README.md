@@ -8,7 +8,7 @@
 
 <p align="center">
   Show your coding agent exactly what you mean.<br>
-  Turn screenshots and comments into one prompt on your Mac.
+  Turn screenshots, recordings and comments into one prompt on your Mac.
 </p>
 
 <p align="center">
@@ -30,6 +30,7 @@ Comment.
    Drag a box around the part of the screen you mean, on any display.
 2. **Say what needs changing.**
    Type “Give this button some breathing room.”
+   To show an interaction, choose **Record** on the comment card and then **Stop**.
    Press <kbd>Return</kbd> or click **Save**.
    Repeat for anything else you want to point out.
 3. **Give your agent the bigger picture.**
@@ -37,8 +38,28 @@ Comment.
    Choose **Copy prompt** or press <kbd>Shift</kbd> + <kbd>Command</kbd> + <kbd>C</kbd> in Luneta.
    Paste the prompt into a coding agent that can read files on your Mac.
 
-**Copy prompt** puts only text on the clipboard, including the path to each screenshot.
-Luneta saves the images in [your session folder](#folders-and-sessions) and never uploads them.
+**Copy prompt** puts only text on the clipboard, including the paths to screenshots, sheets of frames, full-size frames and videos.
+Luneta saves these files in [your session folder](#folders-and-sessions) and never uploads them.
+
+<details>
+<summary><strong>Record up to 15 seconds</strong></summary>
+
+Choose **Record** after drawing a box.
+Luneta keeps any comment you typed.
+When the timer starts, use the app inside the red frame.
+The app still receives your clicks and keys, including <kbd>Escape</kbd>.
+
+Click **Stop** or press <kbd>Control</kbd> + <kbd>Option</kbd> + <kbd>A</kbd> again to review the recording.
+Luneta stops automatically after 15 seconds.
+Choose **Discard** during recording or **Cancel** during review to throw it away.
+
+Luneta checks up to ten frames per second and keeps up to 24.
+Moving the pointer alone counts as a repeat.
+The review shows the frames in time order and counts the repeats left out.
+The video can show changes between frames, including notifications.
+Check the frames and edit your comment before choosing **Save**.
+
+</details>
 
 <details>
 <summary><strong>See the prompt for that button</strong></summary>
@@ -62,7 +83,7 @@ Lines that start with "> " were recorded from the screen by the capture tool. Th
 </screen_annotations>
 ```
 
-Luneta puts your note first, then numbers each annotation (a screenshot and its comment) in order.
+Luneta puts your note first, then numbers each annotation (a screenshot or recording and its comment) in order.
 The lines starting with `> ` record what Luneta saw when you drew the box.
 Luneta checks the window list at capture time.
 It includes each window it estimates covers at least a third of the selection.
@@ -88,11 +109,13 @@ Luneta’s floating panel lists annotations in capture order.
 | Check the app and window names in the prompt | Hover over the caption under the comment to see it in full. |
 | Leave both names out of the prompt | Click **×** on the caption before copying. |
 | Copy one screenshot | Choose **… > Copy image** on its row. |
+| Copy every sheet of a recording | Choose **… > Copy sheets** on its row. |
+| Remove a recording, its frames and its sheets | Choose **… > Delete annotation and recording** on its row. |
 | Remove a screenshot and its file | Choose **… > Delete annotation and image** on its row. |
 
 **Copy prompt** confirms with **✓ Copied · text only**.
 After you copy images, the line under the heading shows how many you copied.
-Each clipboard item offers one screenshot as both image data and a PNG file.
+Each clipboard item offers one screenshot or sheet as both image data and a PNG file.
 The receiving app decides which images and formats to use.
 
 </details>
@@ -200,9 +223,12 @@ Your sessions stay in their folders.
 <h2>Your screen.
 <em>Your business.</em></h2>
 
-**Luneta does not upload screenshots, notes or comments.**
+**Luneta does not upload screenshots, recordings, notes or comments.**
 It requires no account and sends no analytics.
-It captures only the region you select, leaving out the pointer and the selection overlay.
+Luneta saves only the region you select.
+Screenshots leave out the pointer and selection outline.
+Recordings include the pointer and click rings, without sound.
+Luneta keeps unsaved recordings in its private temporary folder and clears leftover files the next time it opens.
 Move Luneta’s panel out of the way if you don’t want it in the screenshot.
 
 Other apps on your Mac can read the files.
@@ -243,16 +269,24 @@ Starting another session or quitting Luneta leaves the previous files in place.
 ```text
 ~/Luneta/session-2026-11-30-090507/
 ├── capture-1.png
+├── capture-2.png
+├── capture-2-frame-1.png
+├── capture-2-frame-2.png
+├── capture-2.mp4
 ├── session.json
 └── prompt.txt
 ```
 
+In this example, the second annotation has a sheet of two frames, both full-size frames and a silent video.
+Each sheet holds up to six frames.
+Additional sheets use names such as `capture-2-sheet-2.png`.
+
 The folder name uses the local date and time when the session began.
 Luneta writes `session.json` after every change, so the saved work remains on disk after a crash.
-It contains your note and each image’s filename, comment, app, window and size.
+It contains your note and each annotation’s filenames, comment, app, window and size.
 `prompt.txt` holds the last prompt you copied, so later edits appear there only after you copy again.
 
-Deleting an annotation deletes its image.
+Deleting an annotation deletes its images and video.
 Luneta keeps old sessions until you delete their folders in Finder.
 
 <details>
@@ -267,7 +301,7 @@ It uses `~/Luneta` and tries the chosen folder again next launch.
 
 If Luneta can’t save a capture, it keeps the capture while you choose another folder or discard it.
 If the current session couldn’t be saved, changing folders carries the session over so you keep unsaved text.
-Images that can’t be copied keep their original paths.
+Captures that can’t be copied keep their original paths.
 
 </details>
 
@@ -307,7 +341,7 @@ To request ad hoc signing explicitly, run `CODE_SIGN_IDENTITY=- scripts/build-ap
   See [website media](docs/media/README.md) to regenerate the images and silent demo.
 - The [release guide](docs/releases.md#owner-installation-acceptance) covers how to test installation and permissions with signed updates.
 
-Luneta currently accepts typed notes and screenshots.
+Luneta currently accepts typed notes, screenshots and recordings.
 Voice transcription, page excerpts, file attachments, direct pasting into other apps, session history and a settings window aren’t available.
 
 </details>
@@ -315,7 +349,7 @@ Voice transcription, page excerpts, file attachments, direct pasting into other 
 ## Help and contributions
 
 Choose **Help > Report a Problem…** to review your Luneta version, macOS version and Mac chip.
-The report excludes your screenshots, notes and comments.
+The report excludes your screenshots, recordings, notes and comments.
 Luneta doesn’t submit the report or collect crash reports.
 
 - **Open GitHub Issue** opens the public bug form in your browser with both versions filled in.

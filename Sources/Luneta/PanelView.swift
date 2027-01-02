@@ -33,7 +33,7 @@ struct PanelView: View {
             Color.clear.frame(height: 246)
             TitleBlock(heading: "Look closer.", subtitle: "Luneta does not upload your work · Current session", status: Self.statusLine(model))
             Button(action: model.toggleAnnotating) {
-                Text(model.isAnnotating ? "Stop annotating" : "Annotate screen")
+                Text(model.isRecording ? "Stop recording" : model.isAnnotating ? "Stop annotating" : "Annotate screen")
             }
             .buttonStyle(PanelButtonStyle(kind: .primary, shortcut: model.hotKeyAvailable ? HotKey.display : nil))
             .accessibilityHint(model.hotKeyAvailable ? "Shortcut: Control-Option-A" : "")
@@ -84,12 +84,12 @@ struct PanelView: View {
             .buttonStyle(PanelButtonStyle(kind: .primary, shortcut: promptLabel == "Copy prompt" ? "⇧⌘C" : nil))
             .keyboardShortcut("c", modifiers: [.command, .shift])
             .disabled(!model.canCopyPrompt)
-            .help("Copies the note and comments as text, with the file path of each image and the app and window named in its caption. The images themselves are not copied.")
+            .help("Copies the note and comments as text, with the paths to images and videos and the app and window names.")
 
             Button("New session", action: model.newSession)
                 .buttonStyle(PanelButtonStyle(kind: .text))
                 .disabled(model.session.isEmpty)
-                .help("Starts an empty session. This session's images, note, comments and last copied prompt stay in its folder.")
+                .help("Starts an empty session. This session's images, recordings, note, comments and last copied prompt stay in its folder.")
         }
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.14), value: model.copyFeedback)
         .gutters()
@@ -213,7 +213,7 @@ private struct EmptyAnnotations: View {
             Color.clear.frame(height: 140)
             Ornament().frame(width: 88, height: 10).top(23)
             Text("Point to what matters.").font(.heading(16)).foregroundStyle(Color.ink).baseline(60)
-            Text("Select a region, then add a comment.").font(.system(size: 12)).foregroundStyle(Color.muted)
+            Text("Select a region to comment or record.").font(.system(size: 12)).foregroundStyle(Color.muted)
                 .baseline(84)
             Text("↵ Save    Esc Cancel").font(.system(size: 11)).foregroundStyle(Color.muted)
                 .accessibilityLabel("Return saves a comment, Escape cancels")
@@ -264,7 +264,7 @@ private struct AnnotationRow: View {
             }
             .frame(width: 56, height: 32)
             .clipShape(.rect(cornerRadius: 4))
-            .accessibilityLabel("Screenshot \(number)")
+            .accessibilityLabel(annotation.recording == nil ? "Screenshot \(number)" : "Recording \(number)")
             VStack(alignment: .leading, spacing: 0) {
                 TextField("", text: comment, axis: .vertical)
                     .textFieldStyle(.plain)
@@ -287,6 +287,13 @@ private struct AnnotationRow: View {
                     .padding(.trailing, 8)
                     .contentShape(.rect)
                     .onTapGesture { editing = true }
+                if let recording = annotation.recording {
+                    Text("Recording · \(recording.summary)")
+                        .font(.system(size: 11).monospacedDigit())
+                        .foregroundStyle(Color.muted)
+                        .padding(.leading, 12)
+                        .padding(.bottom, 6)
+                }
                 if let caption = annotation.caption {
                     SourceCaption(text: caption, number: number) { model.session.removeSources(of: annotation.id) }
                         .padding(.leading, 12)
@@ -295,9 +302,10 @@ private struct AnnotationRow: View {
                 }
             }
             Menu {
-                Button("Copy image") { model.copyImages([annotation]) }
+                Button(annotation.recording == nil ? "Copy image" : "Copy sheets") { model.copyImages([annotation]) }
                 Divider()
-                Button("Delete annotation and image", role: .destructive) { model.remove(annotation.id) }
+                Button(annotation.recording == nil ? "Delete annotation and image" : "Delete annotation and recording",
+                       role: .destructive) { model.remove(annotation.id) }
             } label: {
                 OverflowDots()
             }
@@ -356,7 +364,7 @@ private struct PermissionView: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             Color.clear.frame(height: 382)
-            TitleBlock(heading: "Screen access", subtitle: "Capture only what you select.", status: PanelView.statusLine(model))
+            TitleBlock(heading: "Screen access", subtitle: "Save only what you select.", status: PanelView.statusLine(model))
             card.gutters().top(102)
             Text("Quitting keeps the session in its folder.")
                 .font(.system(size: 11)).foregroundStyle(Color.muted)
@@ -384,8 +392,8 @@ private struct PermissionView: View {
                 .accessibilityAddTraits(.isHeader)
                 .padding(.leading, 52).baseline(34)
             Group {
-                Text("Luneta captures only regions you select.").baseline(64)
-                Text("Luneta does not upload your screenshots.").baseline(84)
+                Text("Luneta saves only regions you select.").baseline(64)
+                Text("Luneta does not upload images or recordings.").baseline(84)
                 Text("1 Open Settings and enable Luneta.").baseline(116)
                 Text(AppModel.quitStep).baseline(136)
             }

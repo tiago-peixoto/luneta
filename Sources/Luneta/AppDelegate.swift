@@ -16,8 +16,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     #endif
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        // A second copy would delete the first one's images below, and both would answer the shortcut,
-        // opening two overlays where Return reaches only one. Seen with the first version still open.
+        // Check before removing abandoned drafts. A second copy would delete an active recording
+        // and both would answer the shortcut, opening two overlays where Return reaches only one.
         if let other = Self.otherCopy(of: Bundle.main.bundleIdentifier ?? "") {
             let alert = NSAlert()
             alert.messageText = "Luneta is already open"
@@ -30,6 +30,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
             NSApp.terminate(nil)
             return
         }
+        try? FileManager.default.removeItem(at: BoxRecorder.drafts)
         #if DirectDownload
         startUpdater()
         #endif
@@ -44,6 +45,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         model.onAnnotatingChange = { [weak self] annotating in self?.annotatingChanged(annotating) }
         showPanel()
         model.openImageFolder()
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        model.recorder?.discard()
+        model.recorder?.cleanUp()
     }
 
     #if DirectDownload
@@ -213,7 +219,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         ])
         let count = model.session.annotations.count
         header.subtitle = "\(count == 0 ? "No" : "\(count)") annotation\(count == 1 ? "" : "s") · Current session"
-        menu.item(withTitle: "Annotate screen")?.state = model.isAnnotating ? .on : .off
+        let annotate = menu.items.first { $0.action == #selector(toggleAnnotating) }
+        annotate?.title = model.isRecording ? "Stop recording" : "Annotate screen"
+        annotate?.state = model.isAnnotating ? .on : .off
     }
 
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
@@ -258,6 +266,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
 
     private func annotatingChanged(_ annotating: Bool) {
         statusItem.button?.image = Self.statusImage(annotating: annotating)
+        if let escapeMonitor { NSEvent.removeMonitor(escapeMonitor) }
+        escapeMonitor = nil
+        if model.isRecording {
+            // Hiding hands the keyboard back to the next app without installing a global key monitor.
+            panel.orderOut(nil)
+            NSApp.hide(nil)
+            return
+        }
+        if NSApp.isHidden { NSApp.unhideWithoutActivation() }
         if annotating {
             // Key input must reach Luneta for the comment field and Escape.
             NSApp.activate()
@@ -267,8 +284,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
                 return nil
             }
         } else {
-            if let escapeMonitor { NSEvent.removeMonitor(escapeMonitor) }
-            escapeMonitor = nil
             showPanel()
         }
     }

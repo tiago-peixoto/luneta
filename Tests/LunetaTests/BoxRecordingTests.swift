@@ -1,0 +1,288 @@
+import AppKit
+import AVFoundation
+import LunetaCore
+import ScreenCaptureKit
+import Testing
+@testable import Luneta
+
+@MainActor
+struct BoxRecordingTests {
+    private let bounds = CGRect(x: -5000, y: -5000, width: 720, height: 600)
+    private let fixture = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../docs/media/workflow.mp4").standardized
+    private let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+
+    @Test func bothStreamsCropTheSameBoxAndOnlyVideoHasThePointerAndClickRings() {
+        let box = CGRect(x: -4900, y: -4800, width: 300, height: 150)
+        for cursor in [true, false] {
+            let config = BoxRecorder.configuration(box: box, display: bounds, scale: 2, cursor: cursor)
+            #expect(config.sourceRect == CGRect(x: 100, y: 250, width: 300, height: 150))
+            #expect(config.width == 600 && config.height == 300)
+            #expect(config.pixelFormat == kCVPixelFormatType_32BGRA)
+            #expect(config.showsCursor == cursor)
+            #expect(config.showMouseClicks == cursor)
+            #expect(!config.capturesAudio && !config.captureMicrophone)
+            #expect(config.minimumFrameInterval == CMTime(value: 1, timescale: 30))
+        }
+    }
+
+    @Test func controlsStayOutsideTheBoxAndLeaveInputWithTheOtherApp() {
+        let other = bounds.offsetBy(dx: -720, dy: 0)
+        for box in [bounds, CGRect(x: -4900, y: -4800, width: 300, height: 150),
+                    CGRect(x: -5000, y: -5000, width: 500, height: 200),
+                    CGRect(x: -5000, y: -5000, width: 300, height: 600)] {
+            let controls = RecordingOverlay(box: box, display: bounds, bounds: bounds, otherScreens: [other], shortcut: true, stop: {}, discard: {})
+            #expect(controls.outline.ignoresMouseEvents)
+            #expect(controls.outline.frame == box.insetBy(dx: -3, dy: -3).intersection(bounds))
+            #expect(controls.controls.styleMask.contains(.nonactivatingPanel))
+            #expect(!controls.controls.canBecomeKey)
+            #expect(!controls.controls.hidesOnDeactivate)
+            #expect(!controls.controls.canHide && !controls.outline.canHide)
+            #expect(!controls.controls.frame.intersects(box))
+            #expect((box == bounds ? other : bounds).contains(controls.controls.frame))
+        }
+    }
+
+    @Test func externalStopBeforeFirstPairStillOffersAPlayableVideoForReview() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let samples = RecordingSamples(folder: root, size: .init(width: 1200, height: 900, pixelsPerPoint: 1))
+        try FileManager.default.copyItem(at: fixture, to: samples.videoURL)
+        let duration = try await BoxRecorder.videoDuration(at: samples.videoURL)
+        let preview = try await samples.finish(durationTenths: duration)
+        #expect(preview.draft.recording.frames.map(\.tenths) == [0])
+        #expect(preview.repeats == 0)
+    }
+
+    @Test func videoEndsAtFifteenSecondsEvenIfTheEncoderRunsLate() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let asset = AVURLAsset(url: fixture)
+        let duration = try await asset.load(.duration)
+        try #require(duration.seconds > 0)
+        let composition = AVMutableComposition()
+        var end = CMTime.zero
+        while end.seconds <= Double(BoxRecorder.limit) {
+            try await composition.insertTimeRange(CMTimeRange(start: .zero, duration: duration), of: asset, at: end)
+            end = end + duration
+        }
+        let export = try #require(AVAssetExportSession(asset: composition, presetName: AVAssetExportPresetPassthrough))
+        let video = root.appending(path: "late.mp4")
+        try await export.export(to: video, as: .mp4)
+        let tenths = try await BoxRecorder.videoDuration(at: video)
+        #expect(tenths == 150)
+        let trimmed = AVURLAsset(url: video)
+        let length = try await trimmed.load(.duration)
+        #expect(length.seconds == 15)
+        #expect(try await trimmed.load(.isPlayable))
+    }
+
+    @Test func shortcutAndLimitStopWithoutDiscarding() async {
+        let model = AppModel()
+        let recorder = BoxRecorder(root: root)
+        model.beginRecording(recorder)
+        model.toggleAnnotating()
+        #expect(recorder.stopped && !recorder.discarded)
+        #expect(model.isRecording && model.isAnnotating)
+        model.endRecording()
+        #expect(!model.isAnnotating)
+        #expect(BoxRecorder.limit == 15)
+        let timed = BoxRecorder(root: root)
+        await timed.waitForStop(limit: .zero)
+        #expect(timed.stopped && !timed.discarded)
+    }
+
+    @Test(arguments: ["Discard", "Stop"])
+    func controlBarEndsTheRecording(action: String) throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let recorder = BoxRecorder(root: root)
+        let model = AppModel()
+        model.beginRecording(recorder)
+        let bar = RecordingBar(shortcut: true, stop: recorder.stop, discard: recorder.discard)
+        try FileManager.default.createDirectory(at: recorder.folder, withIntermediateDirectories: true)
+        try Data([1]).write(to: recorder.folder.appending(path: "recording.mp4"))
+        try press(action, in: bar)
+        #expect(recorder.stopped)
+        #expect(recorder.discarded == (action == "Discard"))
+        model.endRecording()
+        #expect(!FileManager.default.fileExists(atPath: recorder.folder.path))
+        #expect(model.session.annotations.isEmpty)
+    }
+
+    @Test func displayTimePairsEitherArrivalOrderAndIdleReusesThePreviousPixels() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let samples = RecordingSamples(folder: root, size: .init(width: 240, height: 140, pixelsPerPoint: 1))
+        let first = try example(0)
+        let next = try example(1)
+        let moved = try example(2)
+        samples.queue.sync {
+            samples.receive(first, cursor: false, time: 30)
+            samples.receive(next, cursor: true, time: 30)
+            samples.receive(moved, cursor: true, time: 30.02)
+            samples.receive(nil, cursor: false, time: 30.12)
+            samples.receive(moved, cursor: true, time: 30.12)
+            samples.receive(moved, cursor: true, time: 30.25)
+            samples.receive(next, cursor: false, time: 30.25)
+            samples.receive(first, cursor: false, time: 30.42)
+            samples.receive(first, cursor: true, time: 30.43)
+            samples.receive(moved, cursor: true, time: 30.6)
+            samples.receive(first, cursor: true, time: 45)
+        }
+        let preview = try await samples.finish(durationTenths: 150)
+        let frames = preview.draft.recording.frames
+        #expect(frames.map(\.tenths) == [0, 2, 4])
+        #expect(preview.repeats == 2)
+        let png = try #require(NSBitmapImageRep(data: try Data(contentsOf: frames[0].url)))
+        let saved = try #require(png.colorAt(x: 64, y: 124)?.usingColorSpace(.deviceRGB))
+        let clean = try #require(NSBitmapImageRep(cgImage: first).colorAt(x: 64, y: 124)?.usingColorSpace(.deviceRGB))
+        #expect(clean.redComponent > 0.8)
+        #expect(saved.redComponent < 0.3)
+    }
+
+    @Test(arguments: [true, false])
+    func recordPreservesCommentAndOnlySaveCopiesEverySheet(save: Bool) throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let model = AppModel()
+        model.session.setRoot(root)
+        let recorder = BoxRecorder(root: root)
+        let window = NSWindow(contentRect: bounds, styleMask: .borderless, backing: .buffered, defer: false)
+        let marquee = MarqueeView(number: 1, visibleBounds: CGRect(origin: .zero, size: bounds.size), onCommit: { _ in }, onCancel: {})
+        window.contentView = marquee
+        var text = ""
+        marquee.onRecord = { text = $0; model.beginRecording(recorder) }
+        marquee.showComposer(for: CGRect(x: 10, y: 250, width: 260, height: 120))
+        let card = try #require(marquee.composer)
+        card.layoutSubtreeIfNeeded()
+        let buttons = card.subviews.compactMap { $0 as? NSButton }
+        #expect(buttons.count == 3)
+        for a in buttons {
+            #expect(card.bounds.contains(a.frame))
+            #expect(!buttons.contains { $0 !== a && $0.frame.intersects(a.frame) })
+        }
+        let editor = try #require(card.field.currentEditor() as? NSTextView)
+        editor.insertText("Keep my choice.", replacementRange: NSRange(location: 0, length: 0))
+        try press("Record", in: card)
+        #expect(text == "Keep my choice.")
+        recorder.stop()
+        let preview = try makePreview(recorder)
+        model.showPreview(preview, comment: text, sources: [], bounds: bounds)
+        let review = try #require(model.review?.composer)
+        #expect(review.field.stringValue == text)
+        #expect(!model.isRecording && model.isAnnotating)
+        #expect(!review.subviews.contains { ($0 as? NSButton)?.title == "Record" })
+        let scroll = try #require(review.subviews.compactMap { $0 as? NSScrollView }.first)
+        #expect(scroll.hasVerticalScroller)
+        #expect(scroll.documentView?.subviews.compactMap { $0 as? NSImageView }.count == 7)
+        #expect(model.session.annotations.isEmpty)
+        try press(save ? "Save" : "Cancel", in: review)
+        #expect(!model.isAnnotating && model.review == nil)
+        #expect(!FileManager.default.fileExists(atPath: recorder.folder.path))
+        if !save {
+            #expect(model.session.annotations.isEmpty)
+            return
+        }
+        let annotation = try #require(model.session.annotations.first)
+        #expect(annotation.comment == text)
+        #expect(annotation.imageURLs.count == 2)
+        #expect(annotation.recording?.summary == "4.2 s · 7 frames")
+        let still = try model.session.addAnnotation(png: Data([2]))
+        let board = NSPasteboard(name: .init("box-\(UUID())"))
+        defer { board.releaseGlobally() }
+        model.copyImages(model.session.annotations, to: board)
+        #expect(model.copyFeedback == .images(3))
+        #expect(board.pasteboardItems?.compactMap { $0.string(forType: .fileURL) } == (annotation.imageURLs + [still.imageURL]).map(\.absoluteString))
+    }
+
+    private func press(_ title: String, in view: NSView) throws {
+        let button = try #require(view.subviews.compactMap { $0 as? NSButton }.first { $0.title == title })
+        let action = try #require(button.action)
+        #expect(NSApplication.shared.sendAction(action, to: button.target, from: button))
+    }
+
+    private func makePreview(_ recorder: BoxRecorder) throws -> RecordingPreview {
+        try FileManager.default.createDirectory(at: recorder.folder, withIntermediateDirectories: true)
+        let frames = RecordingFrames(folder: recorder.folder, size: .init(width: 240, height: 140, pixelsPerPoint: 1))
+        for i in 0..<42 {
+            try frames.append(at: i, withoutCursor: example(i / 6), withCursor: example(i / 6, pointer: true))
+        }
+        try Data([1]).write(to: frames.videoURL)
+        return RecordingPreview(draft: try frames.finish(durationTenths: 42), repeats: frames.repeats)
+    }
+
+    private func example(_ state: Int, pointer: Bool = false) throws -> CGImage {
+        let context = try #require(CGContext(data: nil, width: 240, height: 140, bitsPerComponent: 8, bytesPerRow: 0,
+                                             space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        context.setFillColor(Palette.rgb(0xF8F7EF).cgColor)
+        context.fill(CGRect(x: 0, y: 0, width: 240, height: 140))
+        for n in 0..<3 {
+            let rect = CGRect(x: 26 + n * 66, y: 42, width: 56, height: 56)
+            context.setFillColor(Palette.rgb([0x1E6153, 0xDE9950, 0x8D80AC][n]).cgColor)
+            context.fillEllipse(in: rect)
+            if n == state % 3 {
+                context.setStrokeColor(Palette.rgb(0x273536).cgColor)
+                context.setLineWidth(3)
+                context.strokeEllipse(in: rect.insetBy(dx: -4, dy: -4))
+            }
+        }
+        context.setFillColor(Palette.rgb(0x273536).cgColor)
+        context.fill(CGRect(x: 26, y: 14, width: 26 * (state + 1), height: 4))
+        if pointer {
+            context.translateBy(x: CGFloat(60 + (state % 3) * 66), y: 65)
+            context.addLines(between: [CGPoint.zero, CGPoint(x: 1, y: -22), CGPoint(x: 6, y: -16),
+                                       CGPoint(x: 10, y: -25), CGPoint(x: 15, y: -23), CGPoint(x: 11, y: -14),
+                                       CGPoint(x: 19, y: -14)])
+            context.closePath()
+            context.setStrokeColor(NSColor.white.cgColor)
+            context.setLineWidth(1.5)
+            context.drawPath(using: .fillStroke)
+        }
+        return try #require(context.makeImage())
+    }
+}
+
+extension BoxRecordingTests {
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["LUNETA_RECORDING_OUTPUT"] != nil))
+    func renderRecording() throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let output = URL(fileURLWithPath: try #require(ProcessInfo.processInfo.environment["LUNETA_RECORDING_OUTPUT"]))
+        try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
+        let preview = try makePreview(BoxRecorder(root: root))
+        let stage = CGRect(x: 0, y: 0, width: 520, height: 440)
+        let box = CGRect(x: 80, y: 188, width: 360, height: 210)
+        let comment = "Keep the selected color when I reopen this."
+        for dark in [false, true] {
+            let appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+            let card = NSWindow(contentRect: stage, styleMask: .borderless, backing: .buffered, defer: false)
+            let marquee = MarqueeView(number: 1, visibleBounds: stage, onCommit: { _ in }, onCancel: {})
+            card.contentView = marquee
+            marquee.showComposer(for: box)
+            card.makeFirstResponder(nil)
+            marquee.composer?.field.stringValue = comment
+            let overlay = RecordingOverlay(box: box, display: stage, bounds: stage, otherScreens: [], shortcut: true, stop: {}, discard: {})
+            overlay.bar.showTime(3)
+            let review = RecordingReview(number: 1, preview: preview, comment: comment, bounds: stage, save: { _ in }, cancel: {})
+            review.makeFirstResponder(nil)
+            for (name, windows) in [("card", [card]), ("record", [overlay.outline, overlay.controls]), ("save", [review])] {
+                let bitmap = try #require(NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 1040, pixelsHigh: 880,
+                    bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                    colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0))
+                let context = try #require(NSGraphicsContext(bitmapImageRep: bitmap))
+                let canvas = context.cgContext
+                canvas.scaleBy(x: 2, y: 2)
+                canvas.setFillColor(Palette.rgb(dark ? 0x172221 : 0xE3EBE7).cgColor)
+                canvas.fill(stage)
+                if name != "save" { canvas.draw(try example(name == "card" ? 0 : 1, pointer: name == "record"), in: box) }
+                for window in windows {
+                    window.appearance = appearance
+                    let view = try #require(window.contentView)
+                    view.layoutSubtreeIfNeeded()
+                    let layer = try #require(view.bitmapImageRepForCachingDisplay(in: view.bounds))
+                    view.cacheDisplay(in: view.bounds, to: layer)
+                    canvas.draw(try #require(layer.cgImage), in: window.frame)
+                }
+                let file = output.appending(path: "\(name)-\(dark ? "dark" : "light").png")
+                try #require(bitmap.representation(using: .png, properties: [:])).write(to: file)
+            }
+        }
+    }
+}

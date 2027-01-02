@@ -8,12 +8,15 @@ final class SelectionOverlay {
     static let level = NSWindow.Level.statusBar
 
     private var windows: [NSWindow] = []
+    private let onRecord: (String) -> Void
     private let onSelect: (CGRect, NSScreen) -> Void
     private let onCommit: (String) -> Void
     private let onCancel: () -> Void
 
-    init(onSelect: @escaping (CGRect, NSScreen) -> Void, onCommit: @escaping (String) -> Void, onCancel: @escaping () -> Void) {
+    init(onSelect: @escaping (CGRect, NSScreen) -> Void, onRecord: @escaping (String) -> Void,
+         onCommit: @escaping (String) -> Void, onCancel: @escaping () -> Void) {
         self.onSelect = onSelect
+        self.onRecord = onRecord
         self.onCommit = onCommit
         self.onCancel = onCancel
     }
@@ -34,6 +37,7 @@ final class SelectionOverlay {
                 onCommit: { [weak self] in self?.onCommit($0) },
                 onCancel: { [weak self] in self?.onCancel() }
             )
+            view.onRecord = { [weak self] in self?.onRecord($0) }
             view.onSelect = { [weak self, weak window, weak view] localRect in
                 guard let self, let window, let view else { return }
                 // Only one selection at a time, even across screens.
@@ -65,6 +69,7 @@ final class MarqueeView: NSView {
     static let composerGap: CGFloat = 16
     static let badgeSize = CGSize(width: 24, height: 20)
 
+    var onRecord: (String) -> Void = { _ in }
     var onSelect: (CGRect) -> Void = { _ in }
     private let number: Int
     /// The part of the screen outside the menu bar and the Dock, in this view's coordinates.
@@ -138,6 +143,7 @@ final class MarqueeView: NSView {
         selection = rect
         let composer = CommentComposer(
             number: number,
+            onRecord: { [weak self] comment in self?.onRecord(comment) },
             onSave: { [weak self] comment in self?.onCommit(comment) },
             onCancel: { [weak self] in self?.onCancel() }
         )

@@ -24,8 +24,14 @@ final class AppModel {
     private(set) var copyFeedback: CopyFeedback?
 
     @ObservationIgnored var onAnnotatingChange: (Bool) -> Void = { _ in }
+    @ObservationIgnored private var selection: (box: CGRect, screen: NSScreen)?
+    private(set) var recorder: BoxRecorder?
+    private(set) var review: RecordingReview?
+    var isRecording: Bool { recorder != nil && review == nil }
+
     @ObservationIgnored private lazy var overlay = SelectionOverlay(
         onSelect: { [weak self] rect, screen in self?.capture(rect, on: screen) },
+        onRecord: { [weak self] comment in self?.record(comment) },
         onCommit: { [weak self] comment in self?.commit(comment) },
         onCancel: { [weak self] in self?.stopAnnotating() }
     )
@@ -38,7 +44,16 @@ final class AppModel {
     @ObservationIgnored private var isChoosingFolder = false
 
     func toggleAnnotating() {
+        if isRecording {
+            recorder?.stop()
+            return
+        }
         if isAnnotating {
+            review?.orderOut(nil)
+            review = nil
+            recorder?.cleanUp()
+            recorder = nil
+            selection = nil
             overlay.hide()
             pendingCapture?.cancel()
             pendingCapture = nil
@@ -59,12 +74,14 @@ final class AppModel {
     }
 
     func stopAnnotating() {
-        if isAnnotating { toggleAnnotating() }
+        if isRecording { recorder?.discard() }
+        else if isAnnotating { toggleAnnotating() }
     }
 
     // Captured as soon as the marquee is drawn, so the image shows the screen as it was selected.
     private func capture(_ rect: CGRect, on screen: NSScreen) {
         pendingCapture?.cancel()
+        selection = (rect, screen)
         let overlayWindows = overlay.windowIDs
         // Read now, not in the task, so the windows match the instant the marquee was drawn.
         let sources = ScreenCapture.sources(of: rect, hiding: overlayWindows)
@@ -72,6 +89,69 @@ final class AppModel {
             let image = try await ScreenCapture.png(of: rect, on: screen, hiding: overlayWindows)
             return (image.png, image.size, sources)
         }
+    }
+
+    private func record(_ comment: String) {
+        guard let selection, recorder == nil else { return }
+        let recorder = BoxRecorder()
+        let screen = selection.screen
+        let controls = RecordingOverlay(
+            box: selection.box, display: screen.frame, bounds: screen.visibleFrame,
+            otherScreens: NSScreen.screens.filter { $0 != screen }.map(\.visibleFrame),
+            shortcut: hotKeyAvailable, stop: recorder.stop, discard: recorder.discard
+        )
+        controls.show()
+        beginRecording(recorder)
+        Task {
+            let hidden = [controls.outline, controls.controls].map { CGWindowID($0.windowNumber) }
+            let sources = ScreenCapture.sources(of: selection.box, hiding: hidden)
+            do {
+                let preview = try await recorder.record(box: selection.box, screen: screen,
+                                                        started: controls.startClock, ended: controls.hide)
+                if let preview, !recorder.discarded {
+                    let display = NSScreen.screens.contains(screen) ? screen : NSScreen.main
+                    showPreview(preview, comment: comment, sources: sources, bounds: display?.visibleFrame ?? screen.visibleFrame)
+                    review?.makeKeyAndOrderFront(nil)
+                    return
+                }
+            } catch {
+                if !recorder.discarded { status = "Recording failed: \(error.localizedDescription)" }
+            }
+            controls.hide()
+            endRecording()
+        }
+    }
+
+    func beginRecording(_ recorder: BoxRecorder) {
+        pendingCapture?.cancel()
+        pendingCapture = nil
+        overlay.hide()
+        isAnnotating = true
+        self.recorder = recorder
+        onAnnotatingChange(true)
+    }
+
+    func endRecording() {
+        recorder?.cleanUp()
+        recorder = nil
+        stopAnnotating()
+    }
+
+    func showPreview(_ preview: RecordingPreview, comment: String, sources: [Annotation.Source], bounds: CGRect) {
+        review = RecordingReview(
+            number: session.annotations.count + 1, preview: preview, comment: comment, bounds: bounds,
+            save: { [weak self] text in self?.saveRecording(preview, comment: text, sources: sources) },
+            cancel: { [weak self] in self?.stopAnnotating() }
+        )
+        onAnnotatingChange(true)
+    }
+
+    private func saveRecording(_ preview: RecordingPreview, comment: String, sources: [Annotation.Source]) {
+        guard let recorder, review != nil else { return }
+        self.recorder = nil
+        stopAnnotating()
+        defer { recorder.cleanUp() }
+        saveCapture { try session.addAnnotation(recording: preview.draft, comment: comment, sources: sources) }
     }
 
     private func commit(_ comment: String) {
@@ -87,11 +167,15 @@ final class AppModel {
         }
     }
 
-    /// Asks for another folder while saving fails, so a capture is lost only when the person discards it.
     private func save(_ image: (png: Data, size: Annotation.ImageSize, sources: [Annotation.Source]), comment: String) {
+        saveCapture { try session.addAnnotation(png: image.png, comment: comment, sources: image.sources, imageSize: image.size) }
+    }
+
+    /// Keep the original files available across folder changes until Save succeeds or the user discards them.
+    private func saveCapture(_ add: () throws -> Annotation) {
         while true {
             do {
-                let annotation = try session.addAnnotation(png: image.png, comment: comment, sources: image.sources, imageSize: image.size)
+                let annotation = try add()
                 status = nil
                 lastAdded = annotation.id
                 return
@@ -208,7 +292,7 @@ final class AppModel {
     }
 
     func remove(_ id: UUID) {
-        do { try session.remove(id) } catch { status = "Could not delete the image: \(error.localizedDescription)" }
+        do { try session.remove(id) } catch { status = "Could not delete the capture: \(error.localizedDescription)" }
     }
 
     func newSession() {
@@ -231,8 +315,9 @@ final class AppModel {
     func copyImages(_ annotations: [Annotation], to pasteboard: NSPasteboard = .general) {
         guard !annotations.isEmpty else { return }
         do {
-            try Clipboard.write(images: annotations.map(\.imageURL), to: pasteboard)
-            showFeedback(.images(annotations.count))
+            let images = annotations.flatMap(\.imageURLs)
+            try Clipboard.write(images: images, to: pasteboard)
+            showFeedback(.images(images.count))
         } catch {
             status = error.localizedDescription
         }

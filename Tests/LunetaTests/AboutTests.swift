@@ -15,9 +15,9 @@ struct AboutTests {
 
     /// The approved wording distinguishes session content from other software that syncs the chosen folder.
     @Test func privacyTextUsesTheChosenWording() {
-        #expect(About.privacy.contains("Luneta does not upload screenshots, notes or comments."))
-        #expect(About.privacy.contains("Luneta does not upload your screenshots."))
-        #expect(About.privacy.contains("that tool uploads your images"))
+        #expect(About.privacy.contains("Luneta does not upload screenshots, recordings, notes or comments."))
+        #expect(About.privacy.contains("Luneta does not upload your screenshots or recordings."))
+        #expect(About.privacy.contains("that tool uploads your images and recordings"))
         #expect(About.privacy.contains("Report a Problem shows you the whole report and sends nothing"))
         for claim in ["this Mac", "never leave", "deletes", "never sends anything", "no network calls"] {
             #expect(!About.privacy.contains(claim))
