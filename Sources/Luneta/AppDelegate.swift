@@ -1,6 +1,8 @@
 import AppKit
-import Sparkle
 import SwiftUI
+#if DirectDownload
+import Sparkle
+#endif
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenuItemValidation {
@@ -9,7 +11,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     private var statusItem: NSStatusItem!
     private var hotKey: HotKey?
     private var escapeMonitor: Any?
+    #if DirectDownload
     private var updaterController: (any UpdateController)?
+    #endif
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // A second copy would delete the first one's images below, and both would answer the shortcut,
@@ -26,7 +30,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
             NSApp.terminate(nil)
             return
         }
+        #if DirectDownload
         startUpdater()
+        #endif
         NSApp.mainMenu = Self.makeMainMenu()
         panel = makePanel()
         hotKey = HotKey { [weak self] in self?.toggleAnnotating() }
@@ -40,6 +46,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         model.openImageFolder()
     }
 
+    #if DirectDownload
     func startUpdater(
         info: [String: Any] = Bundle.main.infoDictionary ?? [:],
         makeController: () -> any UpdateController = {
@@ -54,6 +61,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         updaterController = controller
         controller.startUpdater()
     }
+    #endif
 
     /// Another running app with `bundleID`, never this process.
     static func otherCopy(of bundleID: String) -> NSRunningApplication? {
@@ -115,11 +123,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         let main = NSMenu()
         main.addItem(submenu("Luneta", [
             ("About Luneta", #selector(showAbout), "", []),
-            ("Check for Updates…", #selector(checkForUpdates), "", []),
             ("Hide Luneta", #selector(NSApplication.hide(_:)), "h", .command),
             ("Quit Luneta", #selector(NSApplication.terminate(_:)), "q", .command),
         ]))
-        main.items[0].submenu?.insertItem(.separator(), at: 2)
+        main.items[0].submenu?.insertItem(.separator(), at: 1)
+        #if DirectDownload
+        main.items[0].submenu?.insertItem(withTitle: "Check for Updates…", action: #selector(checkForUpdates), keyEquivalent: "", at: 1)
+        #endif
         main.addItem(submenu("Edit", [
             ("Undo", Selector(("undo:")), "z", .command),
             ("Redo", Selector(("redo:")), "z", [.command, .shift]),
@@ -164,7 +174,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         menu.addItem(.separator())
         menu.addItem(withTitle: "Change folder…", action: #selector(changeFolder), keyEquivalent: "")
         menu.addItem(.separator())
+        #if DirectDownload
         menu.addItem(withTitle: "Check for Updates…", action: #selector(checkForUpdates), keyEquivalent: "")
+        #endif
         menu.addItem(withTitle: "Quit Luneta", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         menu.items.forEach { if $0.action != #selector(NSApplication.terminate(_:)) && $0.action != nil { $0.target = self } }
         return menu
@@ -209,7 +221,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         case #selector(copyPrompt): model.canCopyPrompt
         case #selector(copyImages): !model.session.annotations.isEmpty
         case #selector(newSession): !model.session.isEmpty
+        #if DirectDownload
         case #selector(checkForUpdates): updaterController?.canCheckForUpdates ?? false
+        #endif
         default: true
         }
     }
@@ -224,11 +238,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     @objc private func copyImages() { model.copyImages(model.session.annotations) }
     @objc private func newSession() { model.newSession() }
     @objc private func changeFolder() { model.chooseImageFolder() }
+    #if DirectDownload
     @objc func checkForUpdates() {
         guard let updaterController, updaterController.canCheckForUpdates else { return }
         if model.isAnnotating { model.stopAnnotating() }
         updaterController.checkForUpdates(nil)
     }
+    #endif
     @objc func reportProblem() {
         // The alert would open behind the overlay, which sits above alerts.
         if model.isAnnotating { model.stopAnnotating() }

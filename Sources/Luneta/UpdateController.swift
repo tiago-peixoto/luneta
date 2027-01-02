@@ -1,3 +1,4 @@
+#if DirectDownload
 import Sparkle
 
 @MainActor
@@ -10,3 +11,4 @@ protocol UpdateController: AnyObject {
 extension SPUStandardUpdaterController: UpdateController {
     var canCheckForUpdates: Bool { updater.canCheckForUpdates }
 }
+#endif

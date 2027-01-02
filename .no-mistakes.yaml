@@ -1,5 +1,5 @@
 commands:
-  test: swift test && python3 -m unittest discover -s Tests/ReleaseTests -v
+  test: swift test && swift test --disable-default-traits --scratch-path .build/store && python3 -m unittest discover -s Tests/ReleaseTests -v
 
 pr:
   publish_intent: false

@@ -20,6 +20,25 @@ Without one, it signs ad hoc, and macOS asks for the Screen Recording permission
 Set `CODE_SIGN_IDENTITY=-` to select ad hoc signing explicitly, as the public release workflow does.
 The build embeds Sparkle and verifies the signatures of the application and its nested helpers.
 
+### The Mac App Store build
+
+```sh
+scripts/build-app.sh store   # builds and signs build/store/Luneta.app
+```
+
+This build leaves out what the store refuses: Sparkle and the sandbox exceptions.
+It also leaves out **Quit and reopen**, as a caution.
+App Review Guideline 2.4.5(iii) forbids processes that keep running without consent after the person quits the app.
+A click on that button may count as consent, but this build avoids the question.
+It asks for an image folder on first launch, because its sandbox opens only folders the person picks.
+Code for the direct download alone goes inside `#if DirectDownload`, a package trait (a named build option) that is on by default.
+The store build turns that trait off with `--disable-default-traits`.
+It uses `Resources/Store-Info.plist` and `Resources/Store.entitlements`, so change shared `Info.plist` values in both files.
+`scripts/check-store-app.sh` fails the build when an updater or a sandbox exception is back.
+`scripts/build-app.sh store` signs for this Mac only, not for the store.
+
+### One copy at a time
+
 Luneta runs as one copy at a time, because copies share one image folder and the Control-Option-A shortcut.
 Quit any other copy, for example an older build, before you open a new build.
 Otherwise the new copy says where the other copy runs from and quits.
@@ -28,10 +47,11 @@ Otherwise the new copy says where the other copy runs from and quits.
 
 ```sh
 swift test
+swift test --disable-default-traits --scratch-path .build/store   # the store build
 ```
 
-GitHub Actions runs `swift test`, the release-check tests in `Tests/ReleaseTests` and `scripts/build-app.sh` on every pull request.
-Still run `swift test` on your Mac before you open a pull request.
+GitHub Actions runs both commands, the release-check tests in `Tests/ReleaseTests` and both builds on every pull request.
+Still run both commands on your Mac before you open a pull request.
 
 `swift test --filter UpdateTests` checks updater configuration, menu availability and the missing-key guard.
 These tests do not cover full application launch or signed installation.
@@ -49,6 +69,7 @@ See [signed updates and releases](docs/releases.md) for the owner-only secret pr
 
 Luneta does not upload screenshots, notes or comments.
 The main process runs in the App Sandbox without network access.
+The rest of this section is about the direct download, because the store build has no updater.
 Sparkle's downloader helper can connect to GitHub and its download providers for updates the user requests.
 The prebuilt downloader helper is not sandboxed, so its network access is not technically restricted to GitHub.
 Keep automatic checks, automatic installation, system profiling and web release notes disabled.
@@ -57,7 +78,7 @@ The `SUPublicEDKey` value in `Resources/Info.plist` contains the owner's public 
 Validate signed updates and installation before publishing an updater-enabled release.
 The updater configuration follows [Sparkle's customization guide](https://sparkle-project.org/documentation/customization/).
 The helper configuration follows [Sparkle's sandbox guide](https://sparkle-project.org/documentation/sandboxing/).
-A change that adds a network call, or that adds the network entitlement to `Resources/Luneta.entitlements`, must say so in the pull request description.
+A change that adds a network call, or that adds the network entitlement to either entitlements file, must say so in the pull request description.
 
 Pull requests and issues are public.
 Do not attach screenshots or recordings that show private content.
