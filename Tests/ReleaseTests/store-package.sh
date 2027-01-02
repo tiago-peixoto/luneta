@@ -27,13 +27,36 @@ export STORE_PROFILE="$scratch/fixture.provisionprofile"
 touch "$STORE_PROFILE"
 cat >"$scratch/security" <<'EOF'
 #!/bin/sh
-[ "$*" = 'find-identity -v' ] || exit 1
+[ "$*" = 'find-identity -v' ] || exec /usr/bin/security "$@"
 echo "$TEST_IDENTITIES"
 EOF
 chmod +x "$scratch/security"
 PATH="$scratch:$PATH" TEST_IDENTITIES='' expect_failure 'Missing Apple Distribution' "$build" package
 PATH="$scratch:$PATH" TEST_IDENTITIES="  1) 0000000000000000000000000000000000000000 \"$STORE_APP_IDENTITY\"" \
     expect_failure 'Missing Mac Installer Distribution' "$build" package
+
+openssl req -x509 -newkey rsa:2048 -nodes -subj /CN=Test -keyout "$scratch/key" -out "$scratch/cert" 2>/dev/null
+write_profile() {
+    cat >"$scratch/profile.plist" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+<key>ApplicationIdentifierPrefix</key><array><string>PREFIX</string></array>
+<key>Entitlements</key><dict>
+<key>$1</key><string>PREFIX.dev.luneta.Luneta</string>
+<key>$2</key><string>TEAM</string>
+</dict>
+</dict></plist>
+EOF
+    openssl smime -sign -binary -nodetach -outform DER -signer "$scratch/cert" -inkey "$scratch/key" \
+        -in "$scratch/profile.plist" -out "$STORE_PROFILE"
+}
+both_identities="\"$STORE_APP_IDENTITY\" \"$STORE_INSTALLER_IDENTITY\""
+write_profile application-identifier com.apple.developer.team-identifier
+PATH="$scratch:$PATH" TEST_IDENTITIES=$both_identities expect_failure 'Wrong STORE_PROFILE' "$build" package
+write_profile com.apple.application-identifier unrelated
+PATH="$scratch:$PATH" TEST_IDENTITIES=$both_identities expect_failure 'Wrong STORE_PROFILE' "$build" package
+write_profile com.apple.application-identifier com.apple.developer.team-identifier
+PATH="$scratch:$PATH" TEST_IDENTITIES=$both_identities expect_failure 'Invalid STORE_PROFILE' "$build" package
 
 app="$scratch/Luneta.app"
 ditto "$root/build/store/Luneta.app" "$app"
@@ -49,3 +72,19 @@ expect_failure 'updater or framework files' "$check" "$app"
 rmdir "$app/Contents/Sparkle.framework"
 codesign --force --sign - "$app"
 expect_failure 'not sandboxed' "$check" "$app"
+
+cp "$STORE_PROFILE" "$app/Contents/embedded.provisionprofile"
+sign_with_ids() {
+    cp "$root/Resources/Store.entitlements" "$scratch/entitlements"
+    /usr/libexec/PlistBuddy -c "Add :com.apple.application-identifier string $1" \
+        -c "Add :com.apple.developer.team-identifier string $2" "$scratch/entitlements"
+    codesign --force --sign - --entitlements "$scratch/entitlements" "$app"
+}
+sign_with_ids PREFIX.dev.luneta.Luneta TEAM
+"$check" "$app"
+sign_with_ids PREFIX.dev.luneta.Other TEAM
+expect_failure 'Signed com.apple.application-identifier' "$check" "$app"
+sign_with_ids PREFIX.dev.luneta.Luneta OTHER
+expect_failure 'Signed com.apple.developer.team-identifier' "$check" "$app"
+codesign --force --sign - --entitlements "$root/Resources/Store.entitlements" "$app"
+expect_failure 'Signed com.apple.application-identifier' "$check" "$app"

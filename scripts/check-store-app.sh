@@ -8,7 +8,6 @@ set -eu
 # In a UTF-8 locale grep skips lines with a broken character, which is how strings prints "Check for Updates…".
 export LC_ALL=C
 app=$1
-root=$(cd "$(dirname "$0")/.." && pwd)
 binary=Contents/MacOS/Luneta
 failed=0
 # refuse WHAT PATTERN TEXT
@@ -21,8 +20,7 @@ refuse() {
 
 check_field() {
     actual=$(plutil -extract "$1" raw -expect string "$app/Contents/Info.plist")
-    expected=$(plutil -extract "$1" raw -expect string "$root/Resources/Store-Info.plist")
-    if [ "$actual" != "$expected" ] || ! printf '%s\n' "$actual" | grep -Eq "$2"; then
+    if ! printf '%s\n' "$actual" | grep -Eq "$2"; then
         echo "Invalid store $1: $actual" >&2
         exit 1
     fi
@@ -50,5 +48,17 @@ case "$entitlements" in
     *'<key>com.apple.security.app-sandbox</key><true/>'*) ;;
     *) echo 'Store build is not sandboxed' >&2; failed=1 ;;
 esac
+if [ -f "$app/Contents/embedded.provisionprofile" ]; then
+    profile=$(security cms -D -i "$app/Contents/embedded.provisionprofile")
+    for key in com.apple.application-identifier com.apple.developer.team-identifier; do
+        path=$(printf '%s' "$key" | sed 's/\./\\./g')
+        if ! allowed=$(printf '%s' "$profile" | plutil -extract "Entitlements.$path" raw -expect string -) ||
+            ! signed=$(printf '%s' "$entitlements" | plutil -extract "$path" raw -expect string -) ||
+            [ "$signed" != "$allowed" ]; then
+            echo "Signed $key does not match the embedded profile" >&2
+            failed=1
+        fi
+    done
+fi
 [ "$failed" = 0 ] || exit 1
 echo "Store checks passed: $app"

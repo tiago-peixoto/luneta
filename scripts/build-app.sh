@@ -10,13 +10,13 @@ case "$variant" in
     direct)
         app="$root/build/Luneta.app"
         info=Info.plist
-        entitlements=Luneta.entitlements
+        entitlements="$root/Resources/Luneta.entitlements"
         set --
         ;;
     store|package)
         app="$root/build/store/Luneta.app"
         info=Store-Info.plist
-        entitlements=Store.entitlements
+        entitlements="$root/Resources/Store.entitlements"
         # Its own scratch folder, so switching variants does not rebuild everything.
         set -- --disable-default-traits --scratch-path "$root/.build/store"
         ;;
@@ -51,18 +51,28 @@ if [ "$variant" = package ]; then
     staging=$(mktemp -d "$root/build/store/package.XXXXXX")
     trap 'rm -rf "$staging"' EXIT
     app="$staging/Luneta.app"
-    cp "$STORE_PROFILE" "$staging/embedded.provisionprofile"
+    cat "$STORE_PROFILE" >"$staging/embedded.provisionprofile"
+    chmod 644 "$staging/embedded.provisionprofile"
     profile="$staging/profile.plist"
     security cms -D -i "$staging/embedded.provisionprofile" -o "$profile" || fail "Invalid STORE_PROFILE. See $profiles"
-    app_id=$(/usr/libexec/PlistBuddy -c 'Print :Entitlements:com.apple.application-identifier' "$profile")
-    prefix=$(plutil -extract ApplicationIdentifierPrefix.0 raw "$profile")
+    app_id=$(/usr/libexec/PlistBuddy -c 'Print :Entitlements:com.apple.application-identifier' "$profile") ||
+        fail "Wrong STORE_PROFILE for dev.luneta.Luneta. See $profiles"
+    team_id=$(/usr/libexec/PlistBuddy -c 'Print :Entitlements:com.apple.developer.team-identifier' "$profile") ||
+        fail "Wrong STORE_PROFILE for dev.luneta.Luneta. See $profiles"
+    prefix=$(plutil -extract ApplicationIdentifierPrefix.0 raw "$profile") ||
+        fail "Wrong STORE_PROFILE for dev.luneta.Luneta. See $profiles"
     [ "$app_id" = "$prefix.dev.luneta.Luneta" ] || fail "Wrong STORE_PROFILE for dev.luneta.Luneta. See $profiles"
-    expires=$(plutil -extract ExpirationDate raw -expect date "$profile")
+    expires=$(plutil -extract ExpirationDate raw -expect date "$profile") ||
+        fail "Invalid STORE_PROFILE. See $profiles"
     [ "$(date -juf '%Y-%m-%dT%H:%M:%SZ' "$expires" +%s)" -gt "$(date +%s)" ] || fail "Expired STORE_PROFILE. See $profiles"
     # A renewal can leave two valid certificates with the same name. Pin the one in the profile.
     identity=$(plutil -extract DeveloperCertificates.0 raw "$profile" | base64 -D | shasum | awk '{print toupper($1)}')
     printf '%s\n' "$identities" | grep -Fq "$identity \"$STORE_APP_IDENTITY\"" ||
         fail "STORE_PROFILE does not match STORE_APP_IDENTITY. See $profiles"
+    cp "$entitlements" "$staging/Store.entitlements"
+    entitlements="$staging/Store.entitlements"
+    /usr/libexec/PlistBuddy -c "Add :com.apple.application-identifier string $app_id" \
+        -c "Add :com.apple.developer.team-identifier string $team_id" "$entitlements"
 fi
 
 swift build --package-path "$root" "$@" -c release --product Luneta
@@ -103,7 +113,7 @@ if [ "$variant" = direct ]; then
     codesign --force --sign "$identity" -o runtime "$framework/Versions/B/Updater.app"
     codesign --force --sign "$identity" -o runtime "$framework"
 fi
-codesign --force --sign "$identity" --entitlements "$root/Resources/$entitlements" "$app"
+codesign --force --sign "$identity" --entitlements "$entitlements" "$app"
 codesign --verify --deep --strict "$app"
 if [ "$variant" != direct ]; then "$root/scripts/check-store-app.sh" "$app"; fi
 echo "Signed with: $identity"
