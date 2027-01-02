@@ -112,6 +112,27 @@ final class RecordingTests {
         }
     }
 
+    @Test(arguments: [5, 2])
+    func thinningABlinkingDotLeavesNoRepeatedNeighbours(period: Int) throws {
+        let samples = RecordingFrames(folder: folder, size: size)
+        for i in 0..<150 {
+            let image = try picture { context in
+                if (i / period) % 2 == 1 { context.fillEllipse(in: CGRect(x: 20, y: 20, width: 20, height: 20)) }
+            }
+            try samples.append(at: i, withoutCursor: image, withCursor: image)
+            #expect(samples.frames.count <= 24)
+        }
+        let dots = try samples.frames.map { try red(read($0.url), x: 30, y: 30) }
+        #expect(zip(dots, dots.dropFirst()).allSatisfy { $0 != $1 })
+        #expect(dots.first == 0)
+        #expect(dots.count >= 12)
+        let times = samples.frames.map(\.tenths)
+        #expect(times.first == 0)
+        #expect(times.last == (149 / period) * period)
+        #expect(times[1] <= 20)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path).count == times.count)
+    }
+
     private func draft(count: Int, size: Annotation.ImageSize) throws -> RecordingDraft {
         let samples = RecordingFrames(folder: folder, size: size)
         for i in 0..<count {

@@ -1,4 +1,5 @@
 import CoreGraphics
+import CryptoKit
 import Foundation
 import ImageIO
 
@@ -46,9 +47,10 @@ public struct RecordingDraft: Sendable {
 /// Supply one pair with matching display times per tenth of a second.
 /// The caller owns the private temporary folder until the session saves the recording.
 public final class RecordingFrames {
-    public private(set) var frames: [Recording.Frame] = []
+    public var frames: [Recording.Frame] { kept.map(\.frame) }
     public private(set) var repeats = 0
     public var videoURL: URL { folder.appendingPathComponent("recording.mp4") }
+    private var kept: [(frame: Recording.Frame, digest: SHA256.Digest)] = []
     private let folder: URL
     private let size: Annotation.ImageSize
     private var previous: CGContext?
@@ -75,19 +77,37 @@ public final class RecordingFrames {
 
         let url = folder.appendingPathComponent("frame-\(tenths).png")
         try writePNG(withCursor, to: url)
-        frames.append(.init(url: url, tenths: tenths))
+        kept.append((.init(url: url, tenths: tenths), digest(pixels)))
         previous = pixels
         lastSample = tenths
-        if frames.count > 24 {
-            func span(_ i: Int) -> Int { frames[i + 1].tenths - frames[i - 1].tenths }
-            if let index = (1..<(frames.count - 1)).min(by: { span($0) < span($1) }) {
-                let removed = frames.remove(at: index)
-                try FileManager.default.removeItem(at: removed.url)
+        if kept.count > 24 {
+            func span(_ i: Int) -> Int { kept[i + 1].frame.tenths - kept[i - 1].frame.tenths }
+            if let index = (1..<(kept.count - 1)).min(by: { span($0) < span($1) }) {
+                try removeFrame(at: index)
+                if kept[index - 1].digest == kept[index].digest {
+                    try removeFrame(at: index == kept.count - 1 ? index - 1 : index)
+                }
             }
         }
     }
 
+    private func removeFrame(at index: Int) throws {
+        try FileManager.default.removeItem(at: kept.remove(at: index).frame.url)
+    }
+
+    private func digest(_ pixels: CGContext) -> SHA256.Digest {
+        var hash = SHA256()
+        if let data = pixels.data {
+            for y in 0..<size.height {
+                hash.update(bufferPointer: UnsafeRawBufferPointer(start: data + y * pixels.bytesPerRow,
+                                                                  count: size.width * 4))
+            }
+        }
+        return hash.finalize()
+    }
+
     public func finish(durationTenths: Int) throws -> RecordingDraft {
+        let frames = frames
         guard !frames.isEmpty, durationTenths >= lastSample, durationTenths <= 150 else {
             throw CocoaError(.fileReadCorruptFile)
         }
