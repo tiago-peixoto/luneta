@@ -25,6 +25,6 @@
 	<key>LSMinimumSystemVersion</key>
 	<string>15.0</string>
 	<key>NSScreenCaptureUsageDescription</key>
-	<string>Luneta captures the screen regions you select so you can annotate them. Luneta does not upload your screenshots.</string>
+	<string>Luneta takes screenshots of the region you select. Choose Record to include the pointer and clicks in a silent video. Luneta does not upload screenshots or recordings.</string>
 </dict>
 </plist>

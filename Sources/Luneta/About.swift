@@ -5,7 +5,7 @@ enum About {
     /// Every sentence must stay true for the app as built: a chosen folder may be synced, so nothing here says the images stay on this Mac.
     #if DirectDownload
     static let privacy = """
-        Luneta does not upload screenshots, notes or comments.
+        Luneta does not upload screenshots, recordings, notes or comments.
         When you choose Check for Updates…, Luneta contacts GitHub.
         If you choose to install an update, Luneta downloads it from GitHub.
         Update requests disclose your IP address, software versions and language preferences to GitHub and its download providers.
@@ -13,7 +13,7 @@ enum About {
         The main process runs in the App Sandbox without network access. Sparkle's updater helper can connect to the network.
 
         Luneta keeps each session in its own folder, in ~/Luneta or directly in a folder you choose. \
-        Your coding agent reads the images there, and so can other apps. \
+        Your coding agent reads the images and recordings there, and so can other apps. \
         Luneta keeps every session's folder when you start a new session or quit.
 
         \(syncAndReports)
@@ -21,12 +21,12 @@ enum About {
     #else
     static let policy = "https://luneta.dev/privacy"
     static let privacy = """
-        Luneta does not upload screenshots, notes or comments.
+        Luneta does not upload screenshots, recordings, notes or comments.
         Luneta does not send analytics or use an account.
         Luneta runs in the App Sandbox without network access.
 
         Luneta keeps each session in its own folder, directly in the folder you choose. \
-        Your coding agent reads the images there, and so can other apps. \
+        Your coding agent reads the images and recordings there, and so can other apps. \
         Luneta keeps every session's folder when you start a new session or quit.
 
         \(syncAndReports)
@@ -36,8 +36,8 @@ enum About {
     #endif
 
     private static let syncAndReports = """
-        If you choose a folder that iCloud Drive, Dropbox or a backup tool syncs, that tool uploads your images. \
-        Luneta does not upload your screenshots. Choose a folder that is not synced.
+        If you choose a folder that iCloud Drive, Dropbox or a backup tool syncs, that tool uploads your images and recordings. \
+        Luneta does not upload your screenshots or recordings. Choose a folder that is not synced.
 
         Report a Problem shows you the whole report and sends nothing: your browser opens it on GitHub, or you save it as a file.
         """

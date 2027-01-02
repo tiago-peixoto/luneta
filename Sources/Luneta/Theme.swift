@@ -8,6 +8,7 @@ enum Palette {
     static let ink = dynamic(dark: 0xF0EAD8, light: 0x17243B)
     static let muted = dynamic(dark: 0xA9B5CC, light: 0x58667C)
     static let border = dynamic(dark: 0x354866, light: 0xCDD6E4)
+    static let recording = dynamic(dark: 0xFF716B, light: 0xC63636)
     static let brass = dynamic(dark: 0xD4BB85, light: 0x776037)
     static let wash = dynamic(dark: 0x273A57, light: 0xE4EAF4)
 

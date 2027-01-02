@@ -27,7 +27,7 @@ enum ReportProblem {
         alert.messageText = "Report a Problem"
         alert.informativeText = """
             This report holds your Luneta version, your macOS version and your Mac's chip type. \
-            It never holds your screenshots, your notes or your comments. Luneta does not send the report.
+            It never holds your screenshots, recordings, notes or comments. Luneta does not send the report.
 
             Open GitHub Issue opens the issue form in your browser with both versions filled in, and you pick the chip. \
             GitHub publishes it only when you submit it, and issues on GitHub are public.

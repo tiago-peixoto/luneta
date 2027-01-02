@@ -1,26 +1,49 @@
 import AppKit
 
-/// The card that opens beside a selection: a label, a comment that wraps and grows as it is
-/// typed, and Cancel and Save actions on the card's edges. Return saves; the owner handles Escape.
+/// The same editor handles a single selection and the frames reviewed after recording.
 final class CommentComposer: NSView, NSTextFieldDelegate {
     static let minimumWidth: CGFloat = 320
     private static let padding: CGFloat = 16
-    private static let fieldTop: CGFloat = 40
+    private var fieldTop: CGFloat { 40 + (sheet.map { $0.frame.height + 12 } ?? 0) }
     private static let maximumLines = 6
 
     let field = NSTextField()
     var onHeightChange: () -> Void = {}
-    private let number: Int
+    var notice: String? {
+        didSet {
+            field.setAccessibilityHelp(notice)
+            needsDisplay = true
+        }
+    }
+    private let heading: String
+    private let sheet: NSScrollView?
+    private let recordButton: PillButton?
     private let onSave: (String) -> Void
     private let cancelButton: PillButton
     private let saveButton: PillButton
 
-    init(number: Int, onSave: @escaping (String) -> Void, onCancel: @escaping () -> Void) {
-        self.number = number
+    init(number: Int, preview: RecordingPreview? = nil, onRecord: @escaping (String) -> Void = { _ in },
+         onSave: @escaping (String) -> Void, onCancel: @escaping () -> Void) {
+        if let preview {
+            let repeats = "\(preview.repeats) \(preview.repeats == 1 ? "repeat" : "repeats") left out"
+            heading = "RECORDING \(number)   ·   \(preview.draft.recording.summary)   ·   \(repeats)"
+            sheet = RecordingGrid.scrollView(for: preview.draft.recording)
+            recordButton = nil
+        } else {
+            heading = "ANNOTATION \(number)"
+            sheet = nil
+            recordButton = PillButton(title: "Record", shortcut: "", fill: Palette.wash, ink: Palette.ink, dot: true)
+        }
         self.onSave = onSave
         cancelButton = PillButton(title: "Cancel", shortcut: "Esc", fill: Palette.surface, ink: Palette.muted)
         saveButton = PillButton(title: "Save", shortcut: "↵", fill: Palette.brass, ink: Palette.canvas)
         super.init(frame: .zero)
+        if let sheet { addSubview(sheet) }
+        if let recordButton {
+            recordButton.onPress = { [weak self] in onRecord(self?.comment ?? "") }
+            recordButton.setAccessibilityHelp("Record this box for up to 15 seconds without sound")
+            addSubview(recordButton)
+        }
         cancelButton.onPress = onCancel
         saveButton.onPress = { [weak self] in self?.save() }
 
@@ -33,7 +56,7 @@ final class CommentComposer: NSView, NSTextFieldDelegate {
         field.cell?.wraps = true
         field.cell?.isScrollable = false
         field.lineBreakMode = .byWordWrapping
-        field.placeholderAttributedString = NSAttributedString(string: "What should change here?", attributes: [
+        field.placeholderAttributedString = NSAttributedString(string: preview == nil ? "What should change here?" : "What should change in this interaction?", attributes: [
             .font: NSFont.systemFont(ofSize: 12), .foregroundColor: Palette.muted,
         ])
         field.delegate = self
@@ -68,7 +91,7 @@ final class CommentComposer: NSView, NSTextFieldDelegate {
         let lineHeight = ceil(NSLayoutManager().defaultLineHeight(for: field.font!))
         // While typing, the text lives in the field editor; the cell catches up only when editing ends.
         let cell = field.cell!.copy() as! NSCell
-        cell.stringValue = (field.currentEditor() as? NSTextView)?.string ?? field.stringValue
+        cell.stringValue = comment
         let measured = cell.cellSize(forBounds: CGRect(x: 0, y: 0, width: width, height: .greatestFiniteMagnitude)).height
         let height = min(max(measured, 28), lineHeight * CGFloat(Self.maximumLines))
         return ceil(height / 4) * 4
@@ -78,16 +101,17 @@ final class CommentComposer: NSView, NSTextFieldDelegate {
 
     /// The card's height at `width`, which grows with the comment's lines.
     func height(forWidth width: CGFloat) -> CGFloat {
-        Self.fieldTop + fieldHeight(forWidth: fieldWidth(forWidth: width)) + 16 + 32 + Self.padding
+        fieldTop + fieldHeight(forWidth: fieldWidth(forWidth: width)) + 16 + 32 + Self.padding
     }
 
     override func layout() {
         super.layout()
         let width = fieldWidth(forWidth: bounds.width)
         // The text cell insets its text by 2 points, so the field starts 2 points outside the padding.
-        field.frame = CGRect(x: Self.padding - 2, y: Self.fieldTop, width: width, height: fieldHeight(forWidth: width))
+        field.frame = CGRect(x: Self.padding - 2, y: fieldTop, width: width, height: fieldHeight(forWidth: width))
         let buttonsTop = field.frame.maxY + 16
-        cancelButton.frame = CGRect(x: Self.padding, y: buttonsTop, width: 104, height: 32)
+        cancelButton.frame = CGRect(x: Self.padding, y: buttonsTop, width: 92, height: 32)
+        recordButton?.frame = CGRect(x: cancelButton.frame.maxX + 4, y: buttonsTop, width: 88, height: 32)
         saveButton.frame = CGRect(x: bounds.width - Self.padding - 96, y: buttonsTop, width: 96, height: 32)
     }
 
@@ -97,7 +121,7 @@ final class CommentComposer: NSView, NSTextFieldDelegate {
         card.fill()
         Palette.border.setStroke()
         card.stroke()
-        NSAttributedString(string: "ANNOTATION \(number)", attributes: [
+        NSAttributedString(string: [heading, notice].compactMap(\.self).joined(separator: "   ·   "), attributes: [
             .font: NSFont.systemFont(ofSize: 11, weight: .medium), .foregroundColor: Palette.muted,
         ]).draw(baselineAt: CGPoint(x: Self.padding, y: 28))
     }
@@ -110,7 +134,9 @@ final class CommentComposer: NSView, NSTextFieldDelegate {
         return true
     }
 
-    private func save() { onSave(field.stringValue) }
+    private var comment: String { (field.currentEditor() as? NSTextView)?.string ?? field.stringValue }
+
+    private func save() { onSave(comment) }
 }
 
 /// A 32-point action with the same centred label and shortcut as panel buttons.
@@ -120,7 +146,10 @@ final class PillButton: NSButton {
     private let fill: NSColor
     private let ink: NSColor
 
-    init(title: String, shortcut: String, fill: NSColor, ink: NSColor) {
+    private let dot: Bool
+
+    init(title: String, shortcut: String, fill: NSColor, ink: NSColor, dot: Bool = false) {
+        self.dot = dot
         self.shortcut = shortcut
         self.fill = fill
         self.ink = ink
@@ -137,6 +166,8 @@ final class PillButton: NSButton {
 
     override var isFlipped: Bool { true }
 
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
     @objc private func press() { onPress() }
 
     override func draw(_ dirtyRect: NSRect) {
@@ -147,7 +178,12 @@ final class PillButton: NSButton {
             .font: NSFont.systemFont(ofSize: 12, weight: .semibold), .foregroundColor: ink,
         ])
         let key = NSAttributedString(string: shortcut, attributes: [.font: NSFont.systemFont(ofSize: 11), .foregroundColor: ink])
-        let left = (bounds.width - label.size().width - 8 - key.size().width) / 2
+        let keyWidth = shortcut.isEmpty ? 0 : 8 + key.size().width
+        let left = (bounds.width - label.size().width - keyWidth + (dot ? 14 : 0)) / 2
+        if dot {
+            Palette.recording.setFill()
+            NSBezierPath(ovalIn: CGRect(x: left - 14, y: 12, width: 8, height: 8)).fill()
+        }
         label.draw(baselineAt: CGPoint(x: left, y: 21))
         key.draw(baselineAt: CGPoint(x: left + label.size().width + 8, y: 21))
     }

@@ -67,7 +67,7 @@ See [signed updates and releases](docs/releases.md) for the owner-only secret pr
 
 ## Privacy
 
-Luneta does not upload screenshots, notes or comments.
+Luneta does not upload screenshots, recordings, notes or comments.
 The main process runs in the App Sandbox without network access.
 The rest of this section is about the direct download, because the store build has no updater.
 Sparkle's downloader helper can connect to GitHub and its download providers for updates the user requests.

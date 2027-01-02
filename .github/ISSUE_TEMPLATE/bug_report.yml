@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Issues are public. Do not attach screenshots of private content.
+        Issues are public. Do not attach screenshots or recordings of private content.
         To report a vulnerability, use the security policy instead.
   - type: textarea
     id: what-happened
