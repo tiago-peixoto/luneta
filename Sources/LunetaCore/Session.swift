@@ -60,7 +60,7 @@ public struct Annotation: Identifiable, Equatable, Sendable {
 }
 
 /// One prompt being composed: the overall note plus ordered screen annotations.
-/// Each session keeps its images, `session.json` and the last copied prompt in its own folder, and Luneta never deletes the folder.
+/// Each session keeps its images and videos, `session.json` and the last copied prompt in its own folder, and Luneta never deletes the folder.
 @MainActor
 @Observable
 public final class Session {
@@ -74,7 +74,7 @@ public final class Session {
     public private(set) var annotations: [Annotation] = []
     /// Where this session's files go; nil until a root is set. Created at the first write.
     public private(set) var folder: URL?
-    /// Why the last write of `session.json` failed; nil once a write succeeds.
+    /// Why the last write of `session.json`, a capture or a recording failed; nil once a write succeeds.
     public private(set) var saveError: String?
 
     private var root: URL?
@@ -239,8 +239,8 @@ public final class Session {
         }
     }
 
-    /// `image` is the file name inside the session folder, so the record still matches after the folder moves.
-    /// An image left outside the folder, because it could not be copied there, keeps its full path.
+    /// Each image and video path is the file name inside the session folder, so the record still matches after the folder moves.
+    /// A file left outside the folder, because it could not be copied there, keeps its full path.
     private struct Record: Encodable {
         struct Capture: Encodable {
             let image: String

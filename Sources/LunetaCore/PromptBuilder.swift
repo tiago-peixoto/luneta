@@ -1,7 +1,7 @@
 import Foundation
 
 /// Builds the text an agent receives: the overall note, then numbered annotations in tags,
-/// each with its comment, the path of its screenshot and the lines recorded from the screen.
+/// each with its comment, the paths of its screenshot or recording files, and the lines recorded from the screen.
 public enum PromptBuilder {
     public static func build(note: String, annotations: [Annotation]) -> String {
         var sections: [String] = []
