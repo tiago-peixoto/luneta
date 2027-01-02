@@ -1,6 +1,8 @@
 #!/bin/sh
 # Fails when a built app holds something the Mac App Store refuses in Luneta, an updater or a sandbox exception,
-# or code that reopens Luneta. Usage: scripts/check-store-app.sh path/to/Luneta.app
+# or code that reopens Luneta. Also fails on a wrong bundle id, a malformed version, a missing arm64 executable,
+# or signed identifiers that differ from the embedded provisioning profile, when there is one.
+# Usage: scripts/check-store-app.sh path/to/Luneta.app
 # Rule (iii) forbids processes that keep running without consent after the person quits. A click may count as consent,
 # but the store build takes the cautious reading and starts no process.
 # Rules: App Review Guidelines 2.4.5 (i), (iii) and (vii), https://developer.apple.com/app-store/review/guidelines/

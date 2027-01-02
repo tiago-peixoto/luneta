@@ -34,7 +34,8 @@ It asks for an image folder on first launch, because its sandbox opens only fold
 Code for the direct download alone goes inside `#if DirectDownload`, a package trait (a named build option) that is on by default.
 The store build turns that trait off with `--disable-default-traits`.
 It uses `Resources/Store-Info.plist` and `Resources/Store.entitlements`, so change shared `Info.plist` values in both files.
-`scripts/check-store-app.sh` fails the build when an updater or a sandbox exception is back.
+`scripts/check-store-app.sh` fails the build when the app breaks a store rule, for example when an updater or a sandbox exception is back.
+The comment at the top of that script says what else it checks.
 `scripts/build-app.sh store` signs for this Mac only, not for the store.
 
 ### Package for the Mac App Store
