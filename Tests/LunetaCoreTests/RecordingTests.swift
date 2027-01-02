@@ -159,6 +159,7 @@ final class RecordingTests {
         let names = sheets + frames + ["capture-2.mp4"]
         #expect(annotation.files.map(\.lastPathComponent) == names)
         #expect(session.prompt.contains("An annotation with <frame> lines is a recording."))
+        #expect(session.prompt.contains("Repeated frames are left out. At most 24 frames are kept, so a long recording can have gaps. The video shows everything between them."))
         #expect(session.prompt.contains("""
             <annotation n="2">
             <comment>Menu</comment>
@@ -240,6 +241,17 @@ final class RecordingTests {
             try samples.append(at: time, withoutCursor: image, withCursor: image)
         }
         #expect(samples.frames.map(\.tenths) == [0, 2, 3])
+    }
+
+    @Test(arguments: [(80, [0]), (81, [0, 1]), (600, [0, 1])])
+    func narrowBarTallerThanACaretIsKept(height: Int, kept: [Int]) throws {
+        let size = Annotation.ImageSize(width: 200, height: 600, pixelsPerPoint: 2)
+        let samples = RecordingFrames(folder: folder, size: size)
+        for (time, height) in [0, height].enumerated() {
+            let image = try picture(size: size) { $0.fill(CGRect(x: 0, y: 0, width: 4, height: height)) }
+            try samples.append(at: time, withoutCursor: image, withCursor: image)
+        }
+        #expect(samples.frames.map(\.tenths) == kept)
     }
 
     @MainActor @Test func singleFrameAndSheetUseSingularNames() throws {

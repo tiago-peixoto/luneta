@@ -106,10 +106,14 @@ public final class RecordingFrames {
         guard let a = before.data, let b = after.data else { return true }
         var left = size.width
         var right = -1
+        var top: Int?
         for y in 0..<size.height {
             let old = a.advanced(by: y * before.bytesPerRow)
             let new = b.advanced(by: y * after.bytesPerRow)
             if memcmp(old, new, size.width * 4) == 0 { continue }
+            let first = top ?? y
+            top = first
+            if Double(y - first + 1) > 40 * size.pixelsPerPoint { return true }
             for x in 0..<size.width where old.load(fromByteOffset: x * 4, as: UInt32.self)
                 != new.load(fromByteOffset: x * 4, as: UInt32.self) {
                 left = min(left, x)
