@@ -267,10 +267,22 @@ struct BoxRecordingTests {
         #expect(window.frame == (ending == "Unplug" ? other : screen).frame)
         #expect(marquee.selection == box)
         #expect(card.field.accessibilityHelp() == "Nothing was recorded")
+        model.toggleAnnotating()
+        #expect(model.isAnnotating && window.isVisible)
+        #expect(marquee.composer === card)
         var text = ""
         marquee.onRecord = { text = $0 }
         try press("Record", in: card)
         #expect(text == "Keep my choice.")
+        if ending == "Stop" {
+            try press("Cancel", in: card)
+        } else if ending == "Fail" {
+            model.stopAnnotating()
+        } else {
+            marquee.showComposer(for: box)
+            model.toggleAnnotating()
+        }
+        #expect(!model.isAnnotating && !window.isVisible)
     }
 
     @Test(arguments: [true, false])

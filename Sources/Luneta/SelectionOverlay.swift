@@ -66,6 +66,10 @@ final class SelectionOverlay {
         screen.visibleFrame.offsetBy(dx: -screen.frame.minX, dy: -screen.frame.minY)
     }
 
+    var reopenedCard: NSWindow? {
+        windows.first { ($0.contentView as? MarqueeView)?.composer?.notice != nil }
+    }
+
     func suspend() {
         windows.forEach { $0.orderOut(nil) }
     }

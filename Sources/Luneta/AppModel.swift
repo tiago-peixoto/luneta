@@ -27,6 +27,7 @@ final class AppModel {
     private(set) var recorder: BoxRecorder?
     private(set) var review: RecordingReview?
     var isRecording: Bool { recorder != nil && review == nil }
+    var cardAfterRecording: NSWindow? { review ?? overlay.reopenedCard }
 
     @ObservationIgnored private(set) lazy var overlay = SelectionOverlay(
         onSelect: { [weak self] rect, screen in self?.capture(rect, on: screen) },
@@ -47,9 +48,9 @@ final class AppModel {
             recorder?.stop()
             return
         }
-        if let review {
+        if let card = cardAfterRecording {
             onAnnotatingChange(true)
-            review.makeKeyAndOrderFront(nil)
+            card.makeKeyAndOrderFront(nil)
             return
         }
         if isAnnotating {
